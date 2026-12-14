@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.75.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.74.0...ticknest-v1.75.0) (2026-12-14)
+
+
+### Features
+
+* iFirma invoicing connector ([#440](https://github.com/kacper-szewczyk/Ticknest/issues/440)) ([4cb112c](https://github.com/kacper-szewczyk/Ticknest/commit/4cb112c1d6ff629cdcdeb5674f9ab291318e2d85)), closes [#396](https://github.com/kacper-szewczyk/Ticknest/issues/396)
+
 ## [1.74.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.73.0...ticknest-v1.74.0) (2026-12-12)
 
 
