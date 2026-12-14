@@ -4,8 +4,10 @@
 // - VAT invoices in PLN go to `fakturakraj.json`, in any other currency to `fakturawaluta.json` with the NBP rate of
 //   the business day before the issue date, which iFirma needs from the caller (../nbpRate.ts).
 // - Proformas go to `fakturaproformakraj.json`, which has no currency, so they are PLN only (`proformaCurrencies`).
-// - The `np` rate (reverse charge, export of services) needs other endpoints and is not offered; neither are
-//   corrections.
+// - The `np` rate (reverse charge, export of services) needs other endpoints and is not offered.
+// - Corrections of domestic invoices go to `fakturakraj/korekta/{id}.json` as the invoice's corrected state: every
+//   line as it should be. iFirma documents no correction of an invoice in a foreign currency, so those are corrected
+//   in iFirma (`correctionCurrencies`).
 // - iFirma answers a new invoice with its ID only. Its documented way to read an invoice back is the list of a day's
 //   invoices, so the external ID holds the endpoint and the issue day too: `kraj|2026-12-11|1244512`.
 // - An invoice number is a counter in a numbering series, so a number the owner chose is sent as its counter; the
@@ -22,6 +24,8 @@ import {
   type ExemptionReason,
   type ExternalId,
   type InvoicingConnector,
+  type CorrectionReasonKind,
+  type NewCorrection,
   type NewInvoice,
   type RemoteInvoice,
   ConnectorError,
@@ -42,17 +46,20 @@ export function ifirmaBaseUrl(): string {
   return (process.env.IFIRMA_API_URL || PRODUCTION_URL).replace(/\/+$/, '')
 }
 
-/** The iFirma endpoint an invoice went to: a domestic VAT invoice, one in a foreign currency, or a proforma. */
-export type IfirmaDocument = 'kraj' | 'waluta' | 'proforma'
+/**
+ * The iFirma endpoint an invoice went to: a domestic VAT invoice, one in a foreign currency, a proforma, or a
+ * correction of a domestic invoice.
+ */
+export type IfirmaDocument = 'kraj' | 'waluta' | 'proforma' | 'korekta'
 
-const CREATE_PATH: Record<IfirmaDocument, string> = {
+const CREATE_PATH: Record<Exclude<IfirmaDocument, 'korekta'>, string> = {
   kraj: '/fakturakraj.json',
   waluta: '/fakturawaluta.json',
   proforma: '/fakturaproformakraj.json',
 }
 
 /** Where a new invoice goes. Throws a validation error for a proforma in a currency other than PLN. */
-export function ifirmaDocument(invoice: Pick<NewInvoice, 'kind' | 'currency'>): IfirmaDocument {
+export function ifirmaDocument(invoice: Pick<NewInvoice, 'kind' | 'currency'>): Exclude<IfirmaDocument, 'korekta'> {
   const pln = invoice.currency.toUpperCase() === 'PLN'
   if (invoice.kind === 'proforma') {
     if (!pln) throw new ConnectorError(NAME, 'validation', 0, ['iFirma creates proformas in PLN only.'])
@@ -71,7 +78,7 @@ export function readIfirmaExternalId(externalId: ExternalId): {
   issueDay: string
   id: string
 } {
-  const match = /^(kraj|waluta|proforma)\|(\d{4}-\d{2}-\d{2})\|(\d{1,15})$/.exec(String(externalId))
+  const match = /^(kraj|waluta|proforma|korekta)\|(\d{4}-\d{2}-\d{2})\|(\d{1,15})$/.exec(String(externalId))
   if (!match) throw new ConnectorError(NAME, 'notFound', 0)
   return { document: match[1] as IfirmaDocument, issueDay: match[2], id: match[3] }
 }
@@ -91,7 +98,7 @@ export const IFIRMA_EXEMPTIONS: readonly ExemptionReason[] = [
 ]
 
 /** The legal basis of an exempt invoice: a listed one by its ID, or the owner's own words. */
-export function ifirmaLegalBasis(invoice: Pick<NewInvoice, 'exemptionId' | 'exemptionText'>): string {
+export function ifirmaLegalBasis(invoice: Pick<NewCorrection, 'exemptionId' | 'exemptionText'>): string {
   if (invoice.exemptionId === OTHER_EXEMPTION_ID) {
     const text = invoice.exemptionText?.trim() ?? ''
     if (text) return text
@@ -218,6 +225,40 @@ export function ifirmaInvoice(
   }
 }
 
+/** iFirma's reason for a correction (`PowodKorekty`): an error on the invoice, or a reduction such as a discount. */
+export const IFIRMA_CORRECTION_REASONS: Record<CorrectionReasonKind, string> = {
+  mistake: 'POMYLKI',
+  other: 'OBOW_RABAT',
+}
+
+const PLN_CORRECTIONS_ONLY = 'iFirma takes corrections of PLN invoices only from Tickness.'
+
+/**
+ * The body of a correction. iFirma takes every line of the invoice as it should be (`Pozycje`, at least as many lines
+ * as the invoice has), not the changes. Tickness sends the conditions of the correction as met by its issue date
+ * (`SpelnionoWarunki`), and prints the owner's reason in the notes. The numbering series is the account's default
+ * one for corrections.
+ */
+export function ifirmaCorrection(correction: NewCorrection): Record<string, unknown> {
+  if (correction.currency.toUpperCase() !== 'PLN') {
+    throw new ConnectorError(NAME, 'validation', 0, [PLN_CORRECTIONS_ONLY])
+  }
+  const basis = correction.taxRate === 'zw' ? ifirmaLegalBasis(correction) : null
+  return {
+    PowodKorekty: IFIRMA_CORRECTION_REASONS[correction.reasonKind ?? 'mistake'],
+    PowodKorektyNaWydruku: true,
+    SpelnionoWarunki: true,
+    DataWystawienia: correction.issueDay,
+    SposobZaplaty: 'PRZ',
+    RodzajPodpisuOdbiorcy: 'BPO',
+    Uwagi: correction.reason,
+    Pozycje: correction.allLines.map((line) => ({
+      ...ifirmaLine(line, correction.taxRate, false),
+      ...(basis === null ? {} : { PodstawaPrawna: basis }),
+    })),
+  }
+}
+
 /** The error kind of an iFirma answer code (`response.Kod`); 0 is success. */
 export function ifirmaErrorKind(code: number): ConnectorErrorKind {
   if (code >= 400 && code <= 403) return 'unauthorized'
@@ -337,6 +378,45 @@ export function readCreatedId(answer: Record<string, unknown>): string {
   throw new ConnectorError(NAME, 'unexpected', 200)
 }
 
+/** The path of each kind of document: for a correction, its create path; and the one iFirma sends it to KSeF under. */
+const KSEF_TYPE: Record<Exclude<IfirmaDocument, 'proforma'>, string> = {
+  kraj: '/fakturakraj',
+  waluta: '/fakturawaluta',
+  korekta: '/fakturakraj/korekta',
+}
+
+/**
+ * After an invoice or a correction is created: sends it to KSeF if asked, and reads its number and KSeF status back.
+ * The document exists either way, so a failed submission is reported as its KSeF status, to send it from iFirma. A
+ * document not listed yet keeps `fallbackNumber`, and the owner refreshes the number later.
+ */
+async function afterCreate(
+  credentials: Credentials,
+  document: IfirmaDocument,
+  issueDay: string,
+  id: string,
+  sendToKsef: boolean,
+  fallbackNumber: string,
+): Promise<RemoteInvoice> {
+  const externalId = ifirmaExternalId(document, issueDay, id)
+  let sendFailed = false
+  if (sendToKsef && document !== 'proforma') {
+    await request(credentials, 'POST', `${KSEF_TYPE[document]}/ksef/send/${id}.json`, { DataWysylki: null }).catch(
+      (error: unknown) => {
+        if (!(error instanceof ConnectorError)) throw error
+        sendFailed = true
+      },
+    )
+  }
+  const remote = await findInvoice(credentials, externalId).catch((error: unknown) => {
+    if (error instanceof ConnectorError && error.kind === 'notFound') {
+      return { externalId, number: fallbackNumber, govStatus: null, govId: null, url: null }
+    }
+    throw error
+  })
+  return sendFailed && !remote.govId ? { ...remote, govStatus: 'error' } : remote
+}
+
 export const ifirma: InvoicingConnector = {
   id: 'ifirma',
   name: NAME,
@@ -346,11 +426,12 @@ export const ifirma: InvoicingConnector = {
   ],
   kinds: ['vat', 'proforma'],
   taxRates: ['23', '8', '5', '0', 'zw'],
-  corrections: false,
-  correctionReasonKinds: false,
+  corrections: true,
+  correctionReasonKinds: true,
   sendToKsef: true,
   exemptions: true,
   proformaCurrencies: ['PLN'],
+  correctionCurrencies: ['PLN'],
 
   readCredentials(input) {
     const login = typeof input.login === 'string' ? input.login.trim() : ''
@@ -379,26 +460,17 @@ export const ifirma: InvoicingConnector = {
     const rate = document === 'waluta' ? (await nbpRateBefore(invoice.currency, invoice.issueDay)).mid : null
     const answer = await request(credentials, 'POST', CREATE_PATH[document], ifirmaInvoice(invoice, document, rate))
     const id = readCreatedId(answer)
-    const externalId = ifirmaExternalId(document, invoice.issueDay, id)
-    let sendFailed = false
-    if (invoice.sendToKsef && document !== 'proforma') {
-      // The invoice exists either way; a failed submission is reported as its KSeF status, and sent from iFirma.
-      const type = document === 'kraj' ? 'fakturakraj' : 'fakturawaluta'
-      await request(credentials, 'POST', `/${type}/ksef/send/${id}.json`, { DataWysylki: null }).catch(
-        (error: unknown) => {
-          if (!(error instanceof ConnectorError)) throw error
-          sendFailed = true
-        },
-      )
-    }
-    const remote = await findInvoice(credentials, externalId).catch((error: unknown) => {
-      // Created but not listed yet: keep the ID, and the owner refreshes the number later.
-      if (error instanceof ConnectorError && error.kind === 'notFound') {
-        return { externalId, number: invoice.number ?? id, govStatus: null, govId: null, url: null }
-      }
-      throw error
-    })
-    return sendFailed && !remote.govId ? { ...remote, govStatus: 'error' } : remote
+    const sendToKsef = invoice.sendToKsef && document !== 'proforma'
+    return afterCreate(credentials, document, invoice.issueDay, id, sendToKsef, invoice.number ?? id)
+  },
+
+  async createCorrection(credentials, correction) {
+    const corrected = readIfirmaExternalId(correction.externalId)
+    if (corrected.document !== 'kraj') throw new ConnectorError(NAME, 'validation', 0, [PLN_CORRECTIONS_ONLY])
+    const body = ifirmaCorrection(correction)
+    const answer = await request(credentials, 'POST', `${KSEF_TYPE.korekta}/${corrected.id}.json`, body)
+    const id = readCreatedId(answer)
+    return afterCreate(credentials, 'korekta', correction.issueDay, id, correction.sendToKsef, id)
   },
 
   async getInvoice(credentials, externalId) {

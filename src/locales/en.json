@@ -1184,6 +1184,7 @@
       "count_other": "{{count}} entries changed after invoicing",
       "vatHelp": "Create a correction invoice for the changed lines, or ignore the changes and keep the invoice as it is. Entries removed from their line can then be invoiced again.",
       "proformaHelp": "Proformas cannot be corrected from Tickness. Ignore the changes, or change the proforma in {{connector}}.",
+      "currencyHelp": "{{connector}} takes corrections of invoices in {{currencies}} only from Tickness. Correct this invoice in {{connector}}, then ignore the changes here.",
       "reason": "Correction reason",
       "reasonRequired": "Enter a reason for the correction.",
       "reasonKind": "Kind of correction",

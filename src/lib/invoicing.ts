@@ -47,6 +47,8 @@ export type InvoicingConnector = {
   exemptions: boolean
   /** The currencies the tool takes a proforma in; null or missing (Functions older than this field) for any. */
   proformaCurrencies?: string[] | null
+  /** The currencies of the invoices the tool takes a correction of; null or missing for any. */
+  correctionCurrencies?: string[] | null
 }
 
 /** The exemption reason for a legal basis the owner types themselves, for a tool that lists it. */
@@ -55,6 +57,14 @@ export const OTHER_EXEMPTION_ID = 'other'
 /** Whether the connector takes a proforma in `currency`. */
 export function takesProforma(connector: Pick<InvoicingConnector, 'proformaCurrencies'>, currency: string): boolean {
   return !connector.proformaCurrencies || connector.proformaCurrencies.includes(currency)
+}
+
+/** Whether the connector takes a correction of an invoice in `currency`. */
+export function takesCorrection(
+  connector: Pick<InvoicingConnector, 'correctionCurrencies'>,
+  currency: string,
+): boolean {
+  return !connector.correctionCurrencies || connector.correctionCurrencies.includes(currency)
 }
 
 /** Why an invoice is corrected: a mistake on it, such as hours recorded wrongly, or another reason. */

@@ -57,6 +57,9 @@ const correction: NewCorrection = {
   taxRate: '23',
   sendToKsef: false,
   lines: [{ before: line, after: { ...line, quantityHundredths: 950, totalNetMinor: 142500 } }],
+  allLines: [{ ...line, quantityHundredths: 950, totalNetMinor: 142500 }],
+  exemptionId: null,
+  exemptionText: null,
 }
 
 const corrected = {

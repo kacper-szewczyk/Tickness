@@ -779,7 +779,8 @@ export async function correctInvoice(
       !connector.corrections ||
       !connector.createCorrection ||
       (sendToKsef && !connector.sendToKsef) ||
-      (reasonKind !== null && !connector.correctionReasonKinds)
+      (reasonKind !== null && !connector.correctionReasonKinds) ||
+      (connector.correctionCurrencies !== null && !connector.correctionCurrencies.includes(invoice.currency as string))
     ) {
       throw new InvoicingError('notSupported', [], connector)
     }
@@ -821,6 +822,8 @@ export async function correctInvoice(
     })
     const tax = invoice.taxRate as InvoiceTaxRate
     const changedLines = corrected.filter(({ before, after }) => before.quantityHundredths !== after.quantityHundredths)
+    const afterLines = lines.map((line) => corrected.find(({ before }) => before.key === line.key)?.after ?? line)
+    const exemptionId = typeof invoice.exemptionId === 'string' ? invoice.exemptionId : null
 
     const correctionRef = workspaceRef.collection('invoices').doc()
     let created: RemoteInvoice | null = null
@@ -838,6 +841,9 @@ export async function correctInvoice(
           before: connectorLine(before),
           after: connectorLine(after),
         })),
+        allLines: afterLines.map(connectorLine),
+        exemptionId,
+        exemptionText: exemptionId !== null && typeof invoice.exemptionText === 'string' ? invoice.exemptionText : null,
       })
       const totalNetMinor = corrected.reduce(
         (total, { before, after }) => total + after.totalNetMinor - before.totalNetMinor,
@@ -888,7 +894,6 @@ export async function correctInvoice(
     const removedCount = changed.docs.filter(
       (document) => !(document.get('current') as InvoicedEntryState).belongs,
     ).length
-    const afterLines = lines.map((line) => corrected.find(({ before }) => before.key === line.key)?.after ?? line)
     await invoiceRef.update({
       lines: afterLines,
       totalNetMinor: invoiceTotalMinor(afterLines),

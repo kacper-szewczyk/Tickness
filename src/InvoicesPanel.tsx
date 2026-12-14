@@ -48,6 +48,7 @@ import {
   refreshInvoice,
   subscribeToInvoicingConnection,
   subscribeToInvoices,
+  takesCorrection,
   takesProforma,
 } from './lib/invoicing'
 import {
@@ -828,9 +829,14 @@ function InvoiceList({
                   label={t('invoices.changes.count', { count: invoice.changedCount })}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  {invoice.kind === 'vat'
-                    ? t('invoices.changes.vatHelp')
-                    : t('invoices.changes.proformaHelp', { connector: invoiceTool })}
+                  {invoice.kind !== 'vat'
+                    ? t('invoices.changes.proformaHelp', { connector: invoiceTool })
+                    : connector && !takesCorrection(connector, invoice.currency)
+                      ? t('invoices.changes.currencyHelp', {
+                          connector: invoiceTool,
+                          currencies: (connector.correctionCurrencies ?? []).join(', '),
+                        })
+                      : t('invoices.changes.vatHelp')}
                 </Typography>
                 {correcting?.id === invoice.id ? (
                   <CorrectionForm
@@ -844,23 +850,26 @@ function InvoiceList({
                   />
                 ) : (
                   <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-                    {invoice.kind === 'vat' && toolConnected && connector?.corrections && (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() =>
-                          setCorrecting({
-                            id: invoice.id,
-                            reason: t('invoices.changes.defaultReason'),
-                            reasonKind: null,
-                            sendToKsef: false,
-                          })
-                        }
-                        disabled={pendingId === invoice.id}
-                      >
-                        {t('invoices.changes.correct')}
-                      </Button>
-                    )}
+                    {invoice.kind === 'vat' &&
+                      toolConnected &&
+                      connector?.corrections &&
+                      takesCorrection(connector, invoice.currency) && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() =>
+                            setCorrecting({
+                              id: invoice.id,
+                              reason: t('invoices.changes.defaultReason'),
+                              reasonKind: null,
+                              sendToKsef: false,
+                            })
+                          }
+                          disabled={pendingId === invoice.id}
+                        >
+                          {t('invoices.changes.correct')}
+                        </Button>
+                      )}
                     <Button
                       size="small"
                       onClick={() =>
