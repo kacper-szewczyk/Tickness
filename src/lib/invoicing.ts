@@ -45,6 +45,16 @@ export type InvoicingConnector = {
   sendToKsef: boolean
   /** Whether an invoice at the `zw` rate needs a reason for the exemption from `listInvoicingExemptions`. */
   exemptions: boolean
+  /** The currencies the tool takes a proforma in; null or missing (Functions older than this field) for any. */
+  proformaCurrencies?: string[] | null
+}
+
+/** The exemption reason for a legal basis the owner types themselves, for a tool that lists it. */
+export const OTHER_EXEMPTION_ID = 'other'
+
+/** Whether the connector takes a proforma in `currency`. */
+export function takesProforma(connector: Pick<InvoicingConnector, 'proformaCurrencies'>, currency: string): boolean {
+  return !connector.proformaCurrencies || connector.proformaCurrencies.includes(currency)
 }
 
 /** Why an invoice is corrected: a mistake on it, such as hours recorded wrongly, or another reason. */
@@ -82,6 +92,8 @@ export type InvoiceRecord = {
   status: 'creating' | 'issued'
   kind: InvoiceKind | 'correction'
   number: string | null
+  /** The number the owner chose, when the tool gave the invoice another one. */
+  expectedNumber: string | null
   externalId: number | string | null
   /** A link that opens the invoice in its tool. */
   url: string | null
@@ -132,6 +144,7 @@ export function readInvoice(id: string, data: Record<string, unknown>): InvoiceR
     status: data.status === 'issued' ? 'issued' : 'creating',
     kind,
     number: optionalText(data.number),
+    expectedNumber: optionalText(data.expectedNumber),
     externalId:
       typeof data.externalId === 'number' || (typeof data.externalId === 'string' && data.externalId)
         ? data.externalId
@@ -316,7 +329,13 @@ export type CreatedInvoice = { invoiceId: string; number: string; externalId: nu
  * The owner's choices for a new invoice: their chosen number (null lets the tool number it), the reason for a `zw`
  * exemption, and whether the tool sends the invoice to KSeF at once.
  */
-export type InvoiceOptions = { number: string | null; exemptionId: string | null; sendToKsef: boolean }
+export type InvoiceOptions = {
+  number: string | null
+  exemptionId: string | null
+  /** The legal basis in the owner's words, with the reason `OTHER_EXEMPTION_ID`. */
+  exemptionText: string | null
+  sendToKsef: boolean
+}
 
 /** Creates the previewed invoice. */
 export function createInvoice(

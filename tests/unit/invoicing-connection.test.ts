@@ -9,6 +9,7 @@ import {
   invoicingErrorMessage,
   readConnection,
   readInvoice,
+  takesProforma,
 } from '../../src/lib/invoicing'
 
 describe('readConnection', () => {
@@ -112,5 +113,22 @@ describe('continuedInvoiceNumber', () => {
   it('suggests nothing without an earlier number', () => {
     expect(continuedInvoiceNumber([], 'infakt', 'vat', '2026-12-11')).toBeNull()
     expect(continuedInvoiceNumber([invoice('fakturownia', 'vat', null)], 'infakt', 'vat', '2026-12-11')).toBeNull()
+  })
+})
+
+describe('takesProforma', () => {
+  it('takes any currency unless the connector lists some', () => {
+    expect(takesProforma({ proformaCurrencies: ['PLN'] }, 'PLN')).toBe(true)
+    expect(takesProforma({ proformaCurrencies: ['PLN'] }, 'EUR')).toBe(false)
+    expect(takesProforma({ proformaCurrencies: null }, 'EUR')).toBe(true)
+    // Functions older than the field send none.
+    expect(takesProforma({}, 'EUR')).toBe(true)
+  })
+})
+
+describe('readInvoice expectedNumber', () => {
+  it('reads the number the owner chose when the tool gave another one', () => {
+    expect(readInvoice('a', { number: 'R/1', expectedNumber: 'FV 2/12/2026' }).expectedNumber).toBe('FV 2/12/2026')
+    expect(readInvoice('a', { number: 'R/1' }).expectedNumber).toBeNull()
   })
 })

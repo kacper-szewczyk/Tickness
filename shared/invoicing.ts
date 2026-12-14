@@ -177,6 +177,9 @@ export function invoicedEntryStatus(
   return 'changed'
 }
 
+/** The legal basis of a VAT exemption the owner types, for a tool that takes it as text. */
+export const MAX_EXEMPTION_TEXT_LENGTH = 200
+
 /** Invoice numbers the owner types are capped to what invoicing tools accept. */
 export const MAX_INVOICE_NUMBER_LENGTH = 40
 
@@ -193,6 +196,40 @@ export function isInvoiceNumber(value: unknown): value is string {
 }
 
 /**
+ * The groups of digits in an invoice number issued on `issueDay`, and which of them are its year, its month and its
+ * counter: the first group that is not the year or month of `issueDay`. Null when there is no counter.
+ */
+function numberParts(
+  number: string,
+  issueDay: string,
+): { groups: { start: number; text: string }[]; yearIndex: number; monthIndex: number; counterIndex: number } | null {
+  const groups = [...number.matchAll(/\d+/g)].map((match) => ({ start: match.index, text: match[0] }))
+  if (groups.length === 0) return null
+  const [year, month] = issueDay.split('-').map(Number)
+  const yearIndex = groups.findIndex((group) => group.text.length === 4 && Number(group.text) === year)
+  let monthIndex = -1
+  if (yearIndex !== -1) {
+    const months = groups
+      .map((group, index) => ({ group, index }))
+      .filter(({ group, index }) => index !== yearIndex && group.text.length <= 2 && Number(group.text) === month)
+    monthIndex = (months.find(({ index }) => Math.abs(index - yearIndex) === 1) ?? months[0])?.index ?? -1
+  }
+  const counterIndex = groups.findIndex((_, index) => index !== yearIndex && index !== monthIndex)
+  return counterIndex === -1 ? null : { groups, yearIndex, monthIndex, counterIndex }
+}
+
+/**
+ * The counter of an invoice number issued on `issueDay`, for a tool that takes only the counter and builds the rest
+ * of the number from its own series: `FV 13/12/2026` issued in December 2026 → 13. Null when there is none.
+ */
+export function invoiceCounter(number: string, issueDay: string): number | null {
+  const parts = numberParts(number, issueDay)
+  if (!parts) return null
+  const counter = Number(parts.groups[parts.counterIndex].text)
+  return Number.isSafeInteger(counter) && counter > 0 ? counter : null
+}
+
+/**
  * A best guess at the number after `last`, the last invoice number of a series, so a new invoicing tool continues it.
  * The counter is the first group of digits that is not the year or month of `lastIssueDay`. When the number holds its
  * year (and month), a new year (or month) on `issueDay` restarts the counter at 1: `FV 12/11/2026` issued in November
@@ -200,20 +237,11 @@ export function isInvoiceNumber(value: unknown): value is string {
  * null when there is no counter to find; the owner types the number then.
  */
 export function nextInvoiceNumber(last: string, lastIssueDay: string, issueDay: string): string | null {
-  const groups = [...last.matchAll(/\d+/g)].map((match) => ({ start: match.index, text: match[0] }))
-  if (groups.length === 0) return null
+  const parts = numberParts(last, lastIssueDay)
+  if (!parts) return null
+  const { groups, yearIndex, monthIndex, counterIndex } = parts
   const [lastYear, lastMonth] = lastIssueDay.split('-').map(Number)
   const [year, month] = issueDay.split('-').map(Number)
-  const yearIndex = groups.findIndex((group) => group.text.length === 4 && Number(group.text) === lastYear)
-  let monthIndex = -1
-  if (yearIndex !== -1) {
-    const months = groups
-      .map((group, index) => ({ group, index }))
-      .filter(({ group, index }) => index !== yearIndex && group.text.length <= 2 && Number(group.text) === lastMonth)
-    monthIndex = (months.find(({ index }) => Math.abs(index - yearIndex) === 1) ?? months[0])?.index ?? -1
-  }
-  const counterIndex = groups.findIndex((_, index) => index !== yearIndex && index !== monthIndex)
-  if (counterIndex === -1) return null
 
   const restart = yearIndex !== -1 && (year !== lastYear || (monthIndex !== -1 && month !== lastMonth))
   const padded = (value: number, width: number) => String(value).padStart(width, '0')

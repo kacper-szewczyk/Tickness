@@ -1134,6 +1134,18 @@
           "apiKey": "Sprawdzany w inFakcie przed zapisaniem."
         }
       },
+      "ifirma": {
+        "description": "iFirma (ifirma.pl). Wygeneruj klucz do faktur (faktura) w Narzędzia › API › Klucze API i podaj go razem z loginem do iFirma. Sprzedawcą na każdej fakturze są dane Twojej firmy w iFirma.",
+        "summary": "Księgowość i faktury online w ifirma.pl.",
+        "fields": {
+          "login": "Login do iFirma",
+          "invoiceKey": "Klucz API do faktur"
+        },
+        "fieldHelp": {
+          "login": "Login (e-mail), którym logujesz się do iFirma.",
+          "invoiceKey": "Klucz modułu faktura, szesnastkowo. Sprawdzamy go w iFirma przed zapisaniem."
+        }
+      },
       "fake": {
         "description": "Zastępczy serwis do testów na emulatorach. Nigdy nie jest dostępny we wdrożonym projekcie.",
         "summary": "Zastępczy serwis do testów na emulatorach.",
@@ -1181,7 +1193,11 @@
       "summary_few": "{{count}} wpisy. Pominięte: {{invoiced}} już zafakturowane, {{noAmount}} bez kwoty, {{otherCurrency}} w innej walucie.",
       "summary_many": "{{count}} wpisów. Pominięte: {{invoiced}} już zafakturowane, {{noAmount}} bez kwoty, {{otherCurrency}} w innej walucie.",
       "summary_other": "{{count}} wpisu. Pominięte: {{invoiced}} już zafakturowane, {{noAmount}} bez kwoty, {{otherCurrency}} w innej walucie.",
-      "emptyTitle": "Nie ma czego fakturować"
+      "emptyTitle": "Nie ma czego fakturować",
+      "exemptionHelpListed": "Podstawa prawna drukowana na fakturze. Wybierz Inna, aby wpisać podstawę spoza listy.",
+      "exemptionOther": "Inna podstawa prawna…",
+      "exemptionText": "Podstawa prawna zwolnienia",
+      "exemptionTextHelp": "Drukowana na fakturze tak, jak ją wpiszesz, np. art. 113 ust. 1 ustawy o VAT."
     },
     "kinds": {
       "vat": "Faktura VAT",
@@ -1216,7 +1232,8 @@
       "refresh": "Odśwież status",
       "refreshed": "Status faktury został odświeżony z serwisu {{connector}}.",
       "toolDisconnected": "Serwis {{connector}} nie jest połączony. Połącz go ponownie w Ustawieniach, aby odświeżyć lub skorygować tę fakturę.",
-      "emptyHint": "Tu pojawią się faktury utworzone z rozliczalnych godzin klienta. Jeśli zafakturowany wpis później się zmieni, faktura to pokaże."
+      "emptyHint": "Tu pojawią się faktury utworzone z rozliczalnych godzin klienta. Jeśli zafakturowany wpis później się zmieni, faktura to pokaże.",
+      "numberDiffers": "Wybrano numer {{expected}}, ale {{connector}} nadał fakturze inny. Sprawdź serię numeracji w {{connector}}."
     },
     "changes": {
       "count_one": "{{count}} wpis zmieniony po zafakturowaniu",
@@ -1272,7 +1289,8 @@
         "noSeller": "Serwis {{connector}} nie ma sprzedawcy dla tej faktury. Uzupełnij dane firmy w serwisie {{connector}} i spróbuj ponownie.",
         "unavailable": "Brak połączenia z serwisem {{connector}}. Spróbuj ponownie później.",
         "unexpected": "Serwis {{connector}} zwrócił nieoczekiwaną odpowiedź. Spróbuj ponownie później."
-      }
+      },
+      "proformaCurrency": "{{connector}} wystawia proformy tylko w {{currencies}}. Wystaw fakturę VAT albo rozliczaj tego klienta w {{currencies}}."
     },
     "reportChip": {
       "invoiced": "Zafakturowany",

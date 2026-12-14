@@ -87,6 +87,8 @@
   "invalidTaxRate": "Wybierz stawkę VAT.",
   "fakturowniaAddressRequired": "Podaj adres swojego konta w Fakturowni.",
   "invalidApiToken": "Podaj poprawny token API.",
+  "ifirmaLoginRequired": "Podaj login do iFirma.",
+  "invalidIfirmaKey": "Podaj klucz API do faktur z iFirma: parzystą liczbę znaków szesnastkowych.",
   "previewInvoiceFirst": "Najpierw wyświetl podgląd faktury.",
   "connectionRequestExpired": "To żądanie połączenia wygasło. Połącz się ponownie z poziomu aplikacji AI.",
   "connectedAppNotFound": "Ta połączona aplikacja już nie istnieje."

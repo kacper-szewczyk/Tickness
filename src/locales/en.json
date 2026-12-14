@@ -1080,6 +1080,18 @@
           "apiKey": "Checked with inFakt before it is saved."
         }
       },
+      "ifirma": {
+        "description": "iFirma (ifirma.pl). Generate the invoice key (faktura) under Tools › API › API keys (Narzędzia › API › Klucze API), and enter it with your iFirma login. Your company details in iFirma are the seller of every invoice.",
+        "summary": "Online accounting and invoicing at ifirma.pl.",
+        "fields": {
+          "login": "iFirma login",
+          "invoiceKey": "Invoice API key"
+        },
+        "fieldHelp": {
+          "login": "The login (email) you sign in to iFirma with.",
+          "invoiceKey": "The key for the faktura module, in hexadecimal. Checked with iFirma before it is saved."
+        }
+      },
       "fake": {
         "description": "A stand-in service for the emulator tests. It is never offered in a deployed project.",
         "summary": "A stand-in service for the emulator tests.",
@@ -1125,7 +1137,11 @@
       "previewTable": "Invoice preview",
       "summary_one": "{{count}} entry. Left out: {{invoiced}} already invoiced, {{noAmount}} without an amount, {{otherCurrency}} in another currency.",
       "summary_other": "{{count}} entries. Left out: {{invoiced}} already invoiced, {{noAmount}} without an amount, {{otherCurrency}} in another currency.",
-      "emptyTitle": "Nothing to invoice"
+      "emptyTitle": "Nothing to invoice",
+      "exemptionHelpListed": "The legal basis printed on the invoice. Choose Other to type one that is not listed.",
+      "exemptionOther": "Other legal basis…",
+      "exemptionText": "Legal basis of the exemption",
+      "exemptionTextHelp": "Printed on the invoice as you type it, for example art. 113 ust. 1 ustawy o VAT."
     },
     "kinds": {
       "vat": "VAT invoice",
@@ -1160,7 +1176,8 @@
       "refresh": "Refresh status",
       "refreshed": "The invoice status was refreshed from {{connector}}.",
       "toolDisconnected": "{{connector}} is not connected. Connect it again in Settings to refresh or correct this invoice.",
-      "emptyHint": "Invoices you create from a client’s billable hours are listed here. If an invoiced entry changes later, its invoice shows it."
+      "emptyHint": "Invoices you create from a client’s billable hours are listed here. If an invoiced entry changes later, its invoice shows it.",
+      "numberDiffers": "You chose the number {{expected}}, but {{connector}} gave the invoice another one. Check the numbering series in {{connector}}."
     },
     "changes": {
       "count_one": "{{count}} entry changed after invoicing",
@@ -1212,7 +1229,8 @@
         "noSeller": "{{connector}} has no seller for this invoice. Add your company details in {{connector}}, then try again.",
         "unavailable": "{{connector}} cannot be reached. Try again later.",
         "unexpected": "{{connector}} returned an unexpected answer. Try again later."
-      }
+      },
+      "proformaCurrency": "{{connector}} creates proformas only in {{currencies}}. Create a VAT invoice instead, or bill this client in {{currencies}}."
     },
     "reportChip": {
       "invoiced": "Invoiced",

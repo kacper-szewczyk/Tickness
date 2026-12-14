@@ -59,6 +59,7 @@ import {
   type RecordKind,
   type RemoteInvoice,
   CredentialsError,
+  OTHER_EXEMPTION_ID,
   findConnector,
 } from './connectors'
 
@@ -442,11 +443,13 @@ export type InvoiceOptions = {
   number: string | null
   /** The tool's ID of the reason for a `zw` exemption, for a tool with `exemptions`. Ignored at any other rate. */
   exemptionId: string | null
+  /** The legal basis in the owner's words, with the reason `OTHER_EXEMPTION_ID`. Ignored with any other reason. */
+  exemptionText: string | null
   /** Send the invoice to KSeF as soon as the tool creates it, for a tool with `sendToKsef`. */
   sendToKsef: boolean
 }
 
-const NO_OPTIONS: InvoiceOptions = { number: null, exemptionId: null, sendToKsef: false }
+const NO_OPTIONS: InvoiceOptions = { number: null, exemptionId: null, exemptionText: null, sendToKsef: false }
 
 /** The owner's choices for a correction, beyond the reason in their own words. */
 export type CorrectionOptions = {
@@ -474,6 +477,7 @@ export async function createInvoice(
 ): Promise<CreatedInvoice> {
   const { number, sendToKsef } = options
   const exemptionId = request.taxRate === 'zw' ? options.exemptionId : null
+  const exemptionText = exemptionId === OTHER_EXEMPTION_ID ? options.exemptionText : null
   return withInvoicingLock(db, workspaceRef, null, async ({ connector, credentials }) => {
     if (
       !connector.kinds.includes(request.kind) ||
@@ -482,7 +486,11 @@ export async function createInvoice(
     ) {
       throw new InvoicingError('notSupported', [], connector)
     }
-    if (connector.exemptions && request.taxRate === 'zw' && !exemptionId) {
+    if (
+      connector.exemptions &&
+      request.taxRate === 'zw' &&
+      (!exemptionId || (exemptionId === OTHER_EXEMPTION_ID && !exemptionText))
+    ) {
       throw new InvoicingError('exemptionRequired', [], connector)
     }
     if (number !== null) {
@@ -497,6 +505,13 @@ export async function createInvoice(
     const { preview, client, lines, entries } = await buildPreview(db, workspaceRef, request, connector)
     if (preview.missing.length > 0 || !client.billing) throw new InvoicingError('missingBilling', preview.missing)
     if (!preview.currency) throw new InvoicingError('noCurrency')
+    if (
+      request.kind === 'proforma' &&
+      connector.proformaCurrencies &&
+      !connector.proformaCurrencies.includes(preview.currency)
+    ) {
+      throw new InvoicingError('notSupported', [], connector)
+    }
     if (lines.length === 0) throw new InvoicingError('noEntries')
     const expected = [...expectedEntryIds].sort()
     if (expected.length !== preview.entryIds.length || expected.some((id, i) => id !== preview.entryIds[i])) {
@@ -519,6 +534,7 @@ export async function createInvoice(
       grouping: request.grouping,
       taxRate: request.taxRate,
       ...(connector.exemptions && exemptionId ? { exemptionId } : {}),
+      ...(connector.exemptions && exemptionText ? { exemptionText } : {}),
       ...(connector.sendToKsef ? { sendToKsef } : {}),
       currency: preview.currency,
       lines: withoutEntryIds(lines),
@@ -557,6 +573,7 @@ export async function createInvoice(
         currency: preview.currency,
         taxRate: request.taxRate,
         exemptionId: connector.exemptions ? exemptionId : null,
+        exemptionText: connector.exemptions ? exemptionText : null,
         sendToKsef,
         number,
         buyer: { clientName: client.name, billing: client.billing, person: client.person },
@@ -570,7 +587,14 @@ export async function createInvoice(
       throw error
     }
 
-    await invoiceRef.update({ status: 'issued', ...remoteFields(created), updatedAt: FieldValue.serverTimestamp() })
+    // A tool that takes only a counter builds the rest of the number from its own series, which may not match the
+    // number the owner chose: the record keeps the chosen one, so the Invoices page can point the difference out.
+    await invoiceRef.update({
+      status: 'issued',
+      ...remoteFields(created),
+      ...(number !== null && created.number !== number ? { expectedNumber: number } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
     await writeInChunks(db, pendingEntries, (batch, entry) =>
       batch.update(workspaceRef.collection('invoicedEntries').doc(entry.id), {
         status: 'ok',

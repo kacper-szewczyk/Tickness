@@ -87,6 +87,8 @@
   "invalidTaxRate": "Elige un tipo de IVA.",
   "fakturowniaAddressRequired": "Introduce la dirección de tu cuenta de Fakturownia.",
   "invalidApiToken": "Introduce un token de API válido.",
+  "ifirmaLoginRequired": "Introduce tu usuario de iFirma.",
+  "invalidIfirmaKey": "Introduce la clave API de facturas de iFirma: un número par de caracteres hexadecimales.",
   "previewInvoiceFirst": "Primero previsualiza la factura.",
   "connectionRequestExpired": "Esta solicitud de conexión ha caducado. Vuelve a conectar desde tu aplicación de IA.",
   "connectedAppNotFound": "Esa aplicación conectada ya no existe."

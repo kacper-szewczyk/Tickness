@@ -42,6 +42,7 @@ const invoice: NewInvoice = {
   currency: 'PLN',
   taxRate: '23',
   exemptionId: null,
+  exemptionText: null,
   sendToKsef: false,
   buyer: { clientName: 'Acme', billing: company, person: undefined },
   lines: [line],

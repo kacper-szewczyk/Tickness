@@ -43,14 +43,17 @@ import {
   invoicingErrorMessage,
   listInvoicingConnectors,
   listInvoicingExemptions,
+  OTHER_EXEMPTION_ID,
   previewInvoice,
   refreshInvoice,
   subscribeToInvoicingConnection,
   subscribeToInvoices,
+  takesProforma,
 } from './lib/invoicing'
 import {
   DEFAULT_TAX_RATE,
   LINE_GROUPINGS,
+  MAX_EXEMPTION_TEXT_LENGTH,
   MAX_INVOICE_NUMBER_LENGTH,
   isInvoiceNumber,
   quantityText,
@@ -189,6 +192,8 @@ function CreateInvoiceForm({
   // The reasons for a VAT exemption the tool offers, loaded when the owner picks the `zw` rate.
   const [exemptions, setExemptions] = useState<ExemptionReason[] | null>(null)
   const [exemptionId, setExemptionId] = useState('')
+  // The legal basis the owner types, for the reason `OTHER_EXEMPTION_ID`.
+  const [exemptionText, setExemptionText] = useState('')
   const [sendToKsef, setSendToKsef] = useState(false)
   const [preview, setPreview] = useState<{ key: string; draft: InvoiceDraft; result: InvoicePreview } | null>(null)
   const [pending, setPending] = useState(false)
@@ -211,6 +216,9 @@ function CreateInvoiceForm({
   const needsExemption = connector.exemptions && taxRate === 'zw'
   // With one reason to choose from, it is chosen.
   const chosenExemption = exemptionId || (exemptions?.length === 1 ? exemptions[0].id : '')
+  const typesExemption = needsExemption && chosenExemption === OTHER_EXEMPTION_ID
+  // A tool that lists its own `other` reason has a fixed list of legal bases, not one from the account's settings.
+  const ownExemptionList = exemptions?.some((exemption) => exemption.id === OTHER_EXEMPTION_ID) ?? false
   // KSeF only takes VAT invoices; a proforma is not one.
   const canSendToKsef = connector.sendToKsef && kind === 'vat'
   const continued = continuedInvoiceNumber(invoices, connector.id, kind, today)
@@ -233,7 +241,13 @@ function CreateInvoiceForm({
       active = false
     }
   }, [needsExemption, exemptions, workspaceId])
-  const canCreate = current !== null && current.missing.length === 0 && current.lines.length > 0 && !!current.currency
+  const proformaRefused = kind === 'proforma' && !!current?.currency && !takesProforma(connector, current.currency)
+  const canCreate =
+    current !== null &&
+    current.missing.length === 0 &&
+    current.lines.length > 0 &&
+    !!current.currency &&
+    !proformaRefused
 
   function validate(): boolean {
     if (!clientId) {
@@ -305,7 +319,7 @@ function CreateInvoiceForm({
       setError(t('invoices.create.numberInvalid'))
       return
     }
-    if (needsExemption && !chosenExemption) {
+    if (needsExemption && (!chosenExemption || (typesExemption && !exemptionText.trim()))) {
       setError(t('invoices.errors.exemptionRequired'))
       return
     }
@@ -314,6 +328,7 @@ function CreateInvoiceForm({
       const created = await createInvoice(preview.draft, current.entryIds, {
         number: chosenNumber || null,
         exemptionId: needsExemption ? chosenExemption : null,
+        exemptionText: typesExemption ? exemptionText.trim() : null,
         sendToKsef: canSendToKsef && sendToKsef,
       })
       setPreview(null)
@@ -383,17 +398,30 @@ function CreateInvoiceForm({
             helperText={
               exemptions?.length === 0
                 ? t('invoices.create.exemptionNone', { connector: connector.name })
-                : t('invoices.create.exemptionHelp', { connector: connector.name })
+                : ownExemptionList
+                  ? t('invoices.create.exemptionHelpListed')
+                  : t('invoices.create.exemptionHelp', { connector: connector.name })
             }
             sx={{ gridColumn: '1 / -1' }}
           >
             <option value="">{t('invoices.create.chooseExemption')}</option>
             {(exemptions ?? []).map((exemption) => (
               <option key={exemption.id} value={exemption.id}>
-                {exemption.label}
+                {exemption.id === OTHER_EXEMPTION_ID ? t('invoices.create.exemptionOther') : exemption.label}
               </option>
             ))}
           </SelectField>
+        )}
+        {typesExemption && (
+          <TextField
+            label={t('invoices.create.exemptionText')}
+            value={exemptionText}
+            onChange={(event) => setExemptionText(event.target.value)}
+            required
+            helperText={t('invoices.create.exemptionTextHelp')}
+            sx={{ gridColumn: '1 / -1' }}
+            slotProps={{ htmlInput: { maxLength: MAX_EXEMPTION_TEXT_LENGTH } }}
+          />
         )}
       </Box>
       <Typography variant="body2" component="p" sx={{ mt: 2, mb: 0.5 }} id="invoice-kind-label">
@@ -499,6 +527,14 @@ function CreateInvoiceForm({
             </FormMessage>
           )}
           {!current.currency && <FormMessage severity="error">{t('invoices.errors.noCurrency')}</FormMessage>}
+          {proformaRefused && (
+            <FormMessage severity="error">
+              {t('invoices.errors.proformaCurrency', {
+                connector: connector.name,
+                currencies: (connector.proformaCurrencies ?? []).join(', '),
+              })}
+            </FormMessage>
+          )}
           {current.lines.length === 0 ? (
             <EmptyState
               icon="search"
@@ -748,6 +784,14 @@ function InvoiceList({
                   {formatMoney(invoice.totalNetMinor, invoice.currency, language)} {t('invoices.list.net')}
                   {invoice.govStatus && ` · KSeF: ${invoice.govStatus}`}
                 </Typography>
+                {invoice.expectedNumber && invoice.number && invoice.expectedNumber !== invoice.number && (
+                  <Typography variant="body2" color="warning.main">
+                    {t('invoices.list.numberDiffers', {
+                      expected: invoice.expectedNumber,
+                      connector: invoiceTool,
+                    })}
+                  </Typography>
+                )}
               </Box>
               <Stack direction="row" spacing={1} sx={{ flexShrink: 0, alignItems: 'center' }}>
                 {url && (

@@ -259,6 +259,7 @@ export const fakturownia: InvoicingConnector = {
   // Fakturownia sends invoices to KSeF by its own account settings, and takes the exemption reason from them too.
   sendToKsef: false,
   exemptions: false,
+  proformaCurrencies: null,
 
   readCredentials(input) {
     const subdomain = normalizeSubdomain(typeof input.subdomain === 'string' ? input.subdomain : '')

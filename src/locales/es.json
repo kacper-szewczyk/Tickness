@@ -1107,6 +1107,18 @@
           "apiKey": "Se comprueba con inFakt antes de guardarla."
         }
       },
+      "ifirma": {
+        "description": "iFirma (ifirma.pl). Genera la clave de facturas (faktura) en Herramientas › API › Claves API (Narzędzia › API › Klucze API) e introdúcela con tu usuario de iFirma. Los datos de tu empresa en iFirma son el vendedor de cada factura.",
+        "summary": "Contabilidad y facturación en línea en ifirma.pl.",
+        "fields": {
+          "login": "Usuario de iFirma",
+          "invoiceKey": "Clave API de facturas"
+        },
+        "fieldHelp": {
+          "login": "El usuario (correo) con el que entras en iFirma.",
+          "invoiceKey": "La clave del módulo faktura, en hexadecimal. Se comprueba con iFirma antes de guardarla."
+        }
+      },
       "fake": {
         "description": "Un servicio de prueba para los tests con emuladores. Nunca se ofrece en un proyecto desplegado.",
         "summary": "Un servicio de prueba para los tests con emuladores.",
@@ -1153,7 +1165,11 @@
       "summary_one": "{{count}} entrada. Excluidas: {{invoiced}} ya facturadas, {{noAmount}} sin importe, {{otherCurrency}} en otra moneda.",
       "summary_other": "{{count}} entradas. Excluidas: {{invoiced}} ya facturadas, {{noAmount}} sin importe, {{otherCurrency}} en otra moneda.",
       "summary_many": "{{count}} entradas. Excluidas: {{invoiced}} ya facturadas, {{noAmount}} sin importe, {{otherCurrency}} en otra moneda.",
-      "emptyTitle": "No hay nada que facturar"
+      "emptyTitle": "No hay nada que facturar",
+      "exemptionHelpListed": "La base legal que se imprime en la factura. Elige Otra para escribir una que no está en la lista.",
+      "exemptionOther": "Otra base legal…",
+      "exemptionText": "Base legal de la exención",
+      "exemptionTextHelp": "Se imprime en la factura tal como la escribes, por ejemplo art. 113 ust. 1 ustawy o VAT."
     },
     "kinds": {
       "vat": "Factura con IVA",
@@ -1188,7 +1204,8 @@
       "refresh": "Actualizar estado",
       "refreshed": "Se actualizó el estado de la factura desde {{connector}}.",
       "toolDisconnected": "{{connector}} no está conectado. Vuelve a conectarlo en Ajustes para actualizar o rectificar esta factura.",
-      "emptyHint": "Aquí aparecen las facturas que crees a partir de las horas facturables de un cliente. Si una entrada facturada cambia después, su factura lo muestra."
+      "emptyHint": "Aquí aparecen las facturas que crees a partir de las horas facturables de un cliente. Si una entrada facturada cambia después, su factura lo muestra.",
+      "numberDiffers": "Elegiste el número {{expected}}, pero {{connector}} dio otro a la factura. Revisa la serie de numeración en {{connector}}."
     },
     "changes": {
       "count_one": "{{count}} entrada cambiada después de facturar",
@@ -1242,7 +1259,8 @@
         "noSeller": "{{connector}} no tiene vendedor para esta factura. Añade los datos de tu empresa en {{connector}} y vuelve a intentarlo.",
         "unavailable": "No se puede conectar con {{connector}}. Inténtalo más tarde.",
         "unexpected": "{{connector}} devolvió una respuesta inesperada. Inténtalo más tarde."
-      }
+      },
+      "proformaCurrency": "{{connector}} solo crea proformas en {{currencies}}. Crea una factura con IVA o factura a este cliente en {{currencies}}."
     },
     "reportChip": {
       "invoiced": "Facturada",
