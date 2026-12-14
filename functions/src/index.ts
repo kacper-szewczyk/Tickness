@@ -53,6 +53,7 @@ import {
   type InvoiceKind,
   type LineGrouping,
   isInvoiceNumber,
+  MAX_EXEMPTION_TEXT_LENGTH,
   isInvoiceTaxRate,
 } from '../../shared/invoicing'
 import {
@@ -1659,9 +1660,27 @@ function getInvoiceOptions(data: CallableData): InvoiceOptions {
   if (exemptionId !== null && (typeof exemptionId !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(exemptionId))) {
     throw appError('invalid-argument', 'invalidField', { field: 'exemptionId' })
   }
+  // The legal basis of an exemption in the owner's words, for a tool that takes it as text. One line, like a number.
+  const exemptionText =
+    typeof data.exemptionText === 'string' ? data.exemptionText.trim() : (data.exemptionText ?? null)
+  if (
+    exemptionText !== null &&
+    exemptionText !== '' &&
+    (typeof exemptionText !== 'string' ||
+      exemptionText.length > MAX_EXEMPTION_TEXT_LENGTH ||
+      // oxlint-disable-next-line no-control-regex -- rejecting control characters is the point
+      /[\u0000-\u001f\u007f]/.test(exemptionText))
+  ) {
+    throw appError('invalid-argument', 'invalidField', { field: 'exemptionText' })
+  }
   const sendToKsef = data.sendToKsef ?? false
   if (typeof sendToKsef !== 'boolean') throw appError('invalid-argument', 'invalidField', { field: 'sendToKsef' })
-  return { number: noNumber ? null : (number as string), exemptionId, sendToKsef }
+  return {
+    number: noNumber ? null : (number as string),
+    exemptionId,
+    exemptionText: exemptionText ? (exemptionText as string) : null,
+    sendToKsef,
+  }
 }
 
 function getCorrectionOptions(data: CallableData): CorrectionOptions {

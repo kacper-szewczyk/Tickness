@@ -80,6 +80,11 @@ export type NewInvoice = {
   taxRate: InvoiceTaxRate
   /** The tool's ID of the reason for the VAT exemption, for the `zw` rate in a tool with `exemptions`; else null. */
   exemptionId: string | null
+  /**
+   * The legal basis of the exemption in the owner's own words, when they chose the reason `OTHER_EXEMPTION_ID`; else
+   * null.
+   */
+  exemptionText: string | null
   /** Whether the tool sends the invoice to KSeF as soon as it creates it; only for a tool with `sendToKsef`. */
   sendToKsef: boolean
   buyer: InvoiceBuyer
@@ -88,6 +93,12 @@ export type NewInvoice = {
 
 /** A reason for a VAT exemption, as the tool lists it: such as `art. 113 ust. 1` with its description. */
 export type ExemptionReason = { id: string; label: string }
+
+/**
+ * The exemption reason a connector may list for a basis the owner types themselves, for a tool that takes the legal
+ * basis as text rather than from a list of its own.
+ */
+export const OTHER_EXEMPTION_ID = 'other'
 
 /**
  * Why an invoice is corrected, for a tool with `correctionReasonKinds`: a `mistake` on the invoice, such as hours
@@ -159,6 +170,8 @@ export interface InvoicingConnector {
    * takes the reason from its own settings.
    */
   readonly exemptions: boolean
+  /** The currencies the tool takes a proforma in; null for any currency. */
+  readonly proformaCurrencies: readonly string[] | null
 
   /**
    * Normalizes the credentials the owner typed, or the stored ones, keyed by credential field ID. Throws
@@ -194,10 +207,32 @@ export type ConnectorDescription = Pick<
   | 'correctionReasonKinds'
   | 'sendToKsef'
   | 'exemptions'
+  | 'proformaCurrencies'
 >
 
 export function describeConnector(connector: InvoicingConnector): ConnectorDescription {
-  const { id, name, credentialFields, kinds, taxRates, corrections, correctionReasonKinds, sendToKsef, exemptions } =
-    connector
-  return { id, name, credentialFields, kinds, taxRates, corrections, correctionReasonKinds, sendToKsef, exemptions }
+  const {
+    id,
+    name,
+    credentialFields,
+    kinds,
+    taxRates,
+    corrections,
+    correctionReasonKinds,
+    sendToKsef,
+    exemptions,
+    proformaCurrencies,
+  } = connector
+  return {
+    id,
+    name,
+    credentialFields,
+    kinds,
+    taxRates,
+    corrections,
+    correctionReasonKinds,
+    sendToKsef,
+    exemptions,
+    proformaCurrencies,
+  }
 }

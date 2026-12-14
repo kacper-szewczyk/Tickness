@@ -1,6 +1,6 @@
 // Invoice numbers the owner types, and the number Tickness suggests so a new invoicing tool continues a series.
 import { describe, expect, it } from 'vitest'
-import { isInvoiceNumber, nextInvoiceNumber } from '../../shared/invoicing'
+import { invoiceCounter, isInvoiceNumber, nextInvoiceNumber } from '../../shared/invoicing'
 
 describe('nextInvoiceNumber', () => {
   it('counts on within the same month', () => {
@@ -38,5 +38,20 @@ describe('isInvoiceNumber', () => {
     expect(isInvoiceNumber('FV\n1')).toBe(false)
     expect(isInvoiceNumber('x'.repeat(41))).toBe(false)
     expect(isInvoiceNumber(12)).toBe(false)
+  })
+})
+
+describe('invoiceCounter', () => {
+  it('finds the counter apart from the year and month of the issue day', () => {
+    expect(invoiceCounter('FV 13/12/2026', '2026-12-11')).toBe(13)
+    expect(invoiceCounter('2026/12/0042', '2026-12-11')).toBe(42)
+    expect(invoiceCounter('FV/2026/0099', '2026-12-11')).toBe(99)
+    expect(invoiceCounter('7', '2026-12-11')).toBe(7)
+  })
+
+  it('returns null without a counter', () => {
+    expect(invoiceCounter('FV', '2026-12-11')).toBeNull()
+    expect(invoiceCounter('12/2026', '2026-12-11')).toBeNull()
+    expect(invoiceCounter('FV 0/12/2026', '2026-12-11')).toBeNull()
   })
 })

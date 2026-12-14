@@ -64,10 +64,10 @@ Connected apps can be disconnected at any time under **Settings → Integrations
 
 ## What Tickness doesn't do (yet)
 
-- No integrations with issue trackers or other calendars. The only ones are optional read-only [Google Calendar suggestions](docs/operations.md#google-calendar-suggestions-optional) and the experimental Fakturownia and inFakt invoicing below. No Outlook or CalDAV calendars.
+- No integrations with issue trackers or other calendars. The only ones are optional read-only [Google Calendar suggestions](docs/operations.md#google-calendar-suggestions-optional) and the experimental Fakturownia, inFakt and iFirma invoicing below. No Outlook or CalDAV calendars.
 - No public REST API. AI agents can use the optional [MCP server](#connect-an-ai-agent) instead.
 - No mobile app or browser extension. The web app works in mobile browsers.
-- No invoicing of its own. Hourly rates, billable amounts, a billable summary CSV per client and invoices created in Fakturownia or inFakt are experimental, behind the [`VITE_FEATURE_INVOICING_ENABLED` flag](docs/operations.md#billable-rates-optional).
+- No invoicing of its own. Hourly rates, billable amounts, a billable summary CSV per client and invoices created in Fakturownia, inFakt or iFirma are experimental, behind the [`VITE_FEATURE_INVOICING_ENABLED` flag](docs/operations.md#billable-rates-optional).
 
 ## Deploy
 

@@ -260,6 +260,7 @@ export const infakt: InvoicingConnector = {
   correctionReasonKinds: true,
   sendToKsef: true,
   exemptions: true,
+  proformaCurrencies: null,
 
   readCredentials(input) {
     const apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : ''

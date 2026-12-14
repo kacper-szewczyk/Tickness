@@ -104,6 +104,8 @@ export const ERROR_MESSAGES = {
   invalidTaxRate: 'Choose a VAT rate.',
   fakturowniaAddressRequired: 'Enter your Fakturownia account address.',
   invalidApiToken: 'Enter a valid API token.',
+  ifirmaLoginRequired: 'Enter your iFirma login.',
+  invalidIfirmaKey: 'Enter the invoice API key from iFirma: an even number of hexadecimal characters.',
   previewInvoiceFirst: 'Preview the invoice first.',
   // Connected AI apps.
   connectionRequestExpired: 'This connection request has expired. Start connecting again from your AI app.',

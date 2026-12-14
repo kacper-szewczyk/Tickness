@@ -2,6 +2,7 @@
 
 import { fake } from './fake'
 import { fakturownia } from './fakturownia'
+import { ifirma } from './ifirma'
 import { infakt } from './infakt'
 import type { InvoicingConnector } from './types'
 
@@ -11,7 +12,7 @@ export * from './types'
 const testConnectors =
   process.env.FUNCTIONS_EMULATOR === 'true' && process.env.FAKE_INVOICING_URL ? [fake] : ([] as InvoicingConnector[])
 
-export const CONNECTORS: readonly InvoicingConnector[] = [fakturownia, infakt, ...testConnectors]
+export const CONNECTORS: readonly InvoicingConnector[] = [fakturownia, infakt, ifirma, ...testConnectors]
 
 export function findConnector(id: unknown): InvoicingConnector | undefined {
   return CONNECTORS.find((connector) => connector.id === id)

@@ -56,7 +56,9 @@ const fakeServer = jsonServer((request, path, body, send) => {
   if (request.method === 'POST' && path === '/invoices') {
     fake.invoices.push(body)
     const id = `inv-${fake.nextId++}`
-    return send(201, { id, number: body.number ?? `T/${id}` })
+    // Like a tool that numbers from its own series, it gives the number RENUMBER another one.
+    const number = body.number === 'RENUMBER' ? `R/${id}` : (body.number ?? `T/${id}`)
+    return send(201, { id, number })
   }
   if (request.method === 'POST' && path === '/corrections') {
     fake.corrections.push(body)
@@ -386,6 +388,44 @@ test('an exempt invoice needs a reason from the tool, and goes to KSeF only on r
   assert.equal(invoice.sendToKsef, true)
 })
 
+test('an exemption can take a legal basis in the owner’s words', async () => {
+  await writeEntry('e5', { startHour: 96, hours: 1 })
+  await waitFor(rateOf('e5'), (data) => data?.amountMinor > 0, 'e5')
+  const draft = invoiceDraft({ taxRate: 'zw' })
+  const preview = await call(owner, 'previewInvoice', draft)
+  assert.deepEqual(preview.entryIds, ['e5'])
+  const create = (options) => call(owner, 'createInvoice', { ...draft, entryIds: preview.entryIds, ...options })
+
+  const noText = await create({ exemptionId: 'other', exemptionText: '  ' })
+  assert.equal(noText.details.reason, 'exemptionRequired')
+  assert.equal((await create({ exemptionId: 'other', exemptionText: 'a\nb' })).status, 'INVALID_ARGUMENT')
+  assert.equal((await create({ exemptionId: 'other', exemptionText: 'x'.repeat(201) })).status, 'INVALID_ARGUMENT')
+
+  const created = await create({ exemptionId: 'other', exemptionText: ' art. 43 ust. 1 pkt 2 ' })
+  assert.equal(created.ok, true, JSON.stringify(created))
+  assert.equal(fake.invoices.at(-1).exemptionText, 'art. 43 ust. 1 pkt 2')
+  assert.equal((await invoiceOf(created.invoiceId)).exemptionText, 'art. 43 ust. 1 pkt 2')
+})
+
+test('an invoice notes the chosen number when the tool gives it another one', async () => {
+  await writeEntry('e6', { startHour: 120, hours: 1 })
+  await waitFor(rateOf('e6'), (data) => data?.amountMinor > 0, 'e6')
+  const preview = await call(owner, 'previewInvoice', invoiceDraft())
+  assert.deepEqual(preview.entryIds, ['e6'])
+  const created = await call(owner, 'createInvoice', {
+    ...invoiceDraft(),
+    entryIds: preview.entryIds,
+    number: 'RENUMBER',
+  })
+  assert.equal(created.ok, true, JSON.stringify(created))
+  const invoice = await invoiceOf(created.invoiceId)
+  assert.match(invoice.number, /^R\//)
+  assert.equal(invoice.expectedNumber, 'RENUMBER')
+  // A number the tool kept as chosen leaves no note.
+  const [kept] = (await workspaceRef.collection('invoices').where('number', '==', 'FV 5/05/2026').get()).docs
+  assert.equal(kept.data().expectedNumber, undefined)
+})
+
 test('after switching tools, entries billed in the first one are not billed again', async () => {
   assert.equal((await disconnect('fake')).ok, true)
   assert.equal((await workspaceRef.collection('integrationSecrets').doc('fake').get()).exists, false)
@@ -395,7 +435,7 @@ test('after switching tools, entries billed in the first one are not billed agai
 
   const preview = await call(owner, 'previewInvoice', invoiceDraft())
   assert.deepEqual(preview.entryIds, [])
-  assert.equal(preview.skipped.invoiced, 4)
+  assert.equal(preview.skipped.invoiced, 6)
 
   // Fakturownia sends invoices to KSeF by its own settings, so it cannot be asked to.
   const ksef = await call(owner, 'createInvoice', { ...invoiceDraft(), entryIds: [], sendToKsef: true })
