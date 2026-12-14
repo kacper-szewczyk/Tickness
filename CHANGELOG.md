@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.76.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.75.0...ticknest-v1.76.0) (2026-12-14)
+
+
+### Features
+
+* create corrections of PLN invoices in iFirma ([#444](https://github.com/kacper-szewczyk/Ticknest/issues/444)) ([af6d8e7](https://github.com/kacper-szewczyk/Ticknest/commit/af6d8e710dab59bb01fdb7db5b20547e8090ba56)), closes [#441](https://github.com/kacper-szewczyk/Ticknest/issues/441)
+
 ## [1.75.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.74.0...ticknest-v1.75.0) (2026-12-14)
 
 
