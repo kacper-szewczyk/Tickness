@@ -1242,6 +1242,7 @@
       "count_other": "{{count}} wpisu zmienionego po zafakturowaniu",
       "vatHelp": "Wystaw fakturę korygującą dla zmienionych pozycji albo zignoruj zmiany i zostaw fakturę bez zmian. Wpisy usunięte z pozycji można potem zafakturować ponownie.",
       "proformaHelp": "Proform nie można korygować z Tickness. Zignoruj zmiany albo zmień proformę w serwisie {{connector}}.",
+      "currencyHelp": "Tickness tworzy w {{connector}} korekty tylko faktur w {{currencies}}. Skoryguj tę fakturę w {{connector}}, a potem zignoruj tu zmiany.",
       "reason": "Przyczyna korekty",
       "reasonRequired": "Wpisz przyczynę korekty.",
       "reasonKind": "Rodzaj korekty",

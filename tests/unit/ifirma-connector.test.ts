@@ -1,9 +1,11 @@
 // The iFirma connector's request signing and its mapping of Tickness invoices to iFirma's API, against a mocked fetch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  IFIRMA_CORRECTION_REASONS,
   IFIRMA_EXEMPTIONS,
   ifirma,
   ifirmaContractor,
+  ifirmaCorrection,
   ifirmaDocument,
   ifirmaErrorKind,
   ifirmaInvoice,
@@ -15,7 +17,12 @@ import {
   readIfirmaRow,
 } from '../../functions/src/invoicing/connectors/ifirma'
 import { ifirmaAuthHeader, ifirmaHmac } from '../../functions/src/invoicing/connectors/ifirmaAuth'
-import { ConnectorError, CredentialsError, type NewInvoice } from '../../functions/src/invoicing/connectors/types'
+import {
+  ConnectorError,
+  CredentialsError,
+  type NewCorrection,
+  type NewInvoice,
+} from '../../functions/src/invoicing/connectors/types'
 
 const company = {
   buyerType: 'company' as const,
@@ -44,6 +51,23 @@ const invoice: NewInvoice = {
   sendToKsef: false,
   buyer: { clientName: 'Acme', billing: company, person: undefined },
   lines: [line],
+}
+
+const other = { name: 'Design', quantityHundredths: 200, priceNetMinor: 10000, totalNetMinor: 20000 }
+const lowered = { ...line, quantityHundredths: 950, totalNetMinor: 142500 }
+
+const correction: NewCorrection = {
+  externalId: 'kraj|2026-12-11|55',
+  reason: 'Change in hours worked',
+  reasonKind: 'mistake',
+  issueDay: '2026-12-15',
+  currency: 'PLN',
+  taxRate: '23',
+  sendToKsef: false,
+  lines: [{ before: line, after: lowered }],
+  allLines: [lowered, other],
+  exemptionId: null,
+  exemptionText: null,
 }
 
 const credentials = { login: 'owner@acme.test', invoiceKey: 'EAB0D8ACF3308F3B' }
@@ -225,6 +249,38 @@ describe('ifirmaInvoice', () => {
   })
 })
 
+describe('ifirmaCorrection', () => {
+  it('sends every line as it should be, with the reason code and the owner’s reason', () => {
+    expect(ifirmaCorrection(correction)).toEqual({
+      PowodKorekty: 'POMYLKI',
+      PowodKorektyNaWydruku: true,
+      SpelnionoWarunki: true,
+      DataWystawienia: '2026-12-15',
+      SposobZaplaty: 'PRZ',
+      RodzajPodpisuOdbiorcy: 'BPO',
+      Uwagi: 'Change in hours worked',
+      Pozycje: [ifirmaLine(lowered, '23', false), ifirmaLine(other, '23', false)],
+    })
+  })
+
+  it('maps the kinds of reason to iFirma’s codes', () => {
+    expect(IFIRMA_CORRECTION_REASONS).toEqual({ mistake: 'POMYLKI', other: 'OBOW_RABAT' })
+    expect(ifirmaCorrection({ ...correction, reasonKind: 'other' }).PowodKorekty).toBe('OBOW_RABAT')
+  })
+
+  it('adds the exemption’s legal basis to each line', () => {
+    const body = ifirmaCorrection({ ...correction, taxRate: 'zw', exemptionId: 'other', exemptionText: 'art. 113' })
+    expect(body.Pozycje).toEqual([
+      expect.objectContaining({ TypStawkiVat: 'ZW', StawkaVat: null, PodstawaPrawna: 'art. 113' }),
+      expect.objectContaining({ PodstawaPrawna: 'art. 113' }),
+    ])
+  })
+
+  it('refuses a correction in a currency other than PLN', () => {
+    expect(() => ifirmaCorrection({ ...correction, currency: 'EUR' })).toThrow(ConnectorError)
+  })
+})
+
 describe('answers', () => {
   it('maps iFirma’s answer codes to error kinds', () => {
     expect(ifirmaErrorKind(401)).toBe('unauthorized')
@@ -373,6 +429,49 @@ describe('requests', () => {
     const created = await ifirma.createInvoice(credentials, { ...invoice, number: 'FV 4/12/2026' })
     expect(created).toMatchObject({ externalId: 'kraj|2026-12-11|57', number: 'FV 4/12/2026' })
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).Numer).toBe(4)
+  })
+
+  it('creates a correction of a domestic invoice, sends it to KSeF, and reads it back', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/fakturakraj/korekta/55.json')) return ok({ Identyfikator: '152212' })
+      if (url.includes('/ksef/send/')) return ok({})
+      return ok({ Wynik: [listRow(152212, '1/12/2026/kor')] })
+    })
+    const created = await ifirma.createCorrection?.(credentials, { ...correction, sendToKsef: true })
+    expect(created).toEqual({
+      externalId: 'korekta|2026-12-15|152212',
+      number: '1/12/2026/kor',
+      govStatus: null,
+      govId: null,
+      url: null,
+    })
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls[0]).toBe('https://www.ifirma.pl/iapi/fakturakraj/korekta/55.json')
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(ifirmaCorrection(correction))
+    expect(urls[1]).toBe('https://www.ifirma.pl/iapi/fakturakraj/korekta/ksef/send/152212.json')
+    expect(urls[2]).toContain('/faktury.json?dataOd=2026-12-15&dataDo=2026-12-15')
+  })
+
+  it('keeps the correction’s ID when it is not listed, and reads it back later', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('/korekta/') ? ok({ Identyfikator: '152212' }) : ok({ Wynik: [] }),
+    )
+    await expect(ifirma.createCorrection?.(credentials, correction)).resolves.toMatchObject({
+      externalId: 'korekta|2026-12-15|152212',
+      number: '152212',
+    })
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValueOnce(ok({ Wynik: [listRow(152212, '1/12/2026/kor')] }))
+    await expect(ifirma.getInvoice(credentials, 'korekta|2026-12-15|152212', 'correction')).resolves.toMatchObject({
+      number: '1/12/2026/kor',
+    })
+  })
+
+  it('refuses to correct an invoice in a foreign currency, without a request', async () => {
+    await expect(
+      ifirma.createCorrection?.(credentials, { ...correction, externalId: 'waluta|2026-12-11|56' }),
+    ).rejects.toMatchObject({ kind: 'validation' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('lists the legal bases without a request', async () => {

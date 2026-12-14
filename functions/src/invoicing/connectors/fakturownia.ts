@@ -260,6 +260,7 @@ export const fakturownia: InvoicingConnector = {
   sendToKsef: false,
   exemptions: false,
   proformaCurrencies: null,
+  correctionCurrencies: null,
 
   readCredentials(input) {
     const subdomain = normalizeSubdomain(typeof input.subdomain === 'string' ? input.subdomain : '')

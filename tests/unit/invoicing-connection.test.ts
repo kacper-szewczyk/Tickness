@@ -9,6 +9,7 @@ import {
   invoicingErrorMessage,
   readConnection,
   readInvoice,
+  takesCorrection,
   takesProforma,
 } from '../../src/lib/invoicing'
 
@@ -123,6 +124,16 @@ describe('takesProforma', () => {
     expect(takesProforma({ proformaCurrencies: null }, 'EUR')).toBe(true)
     // Functions older than the field send none.
     expect(takesProforma({}, 'EUR')).toBe(true)
+  })
+})
+
+describe('takesCorrection', () => {
+  it('corrects an invoice in any currency unless the connector lists some', () => {
+    expect(takesCorrection({ correctionCurrencies: ['PLN'] }, 'PLN')).toBe(true)
+    expect(takesCorrection({ correctionCurrencies: ['PLN'] }, 'EUR')).toBe(false)
+    expect(takesCorrection({ correctionCurrencies: null }, 'EUR')).toBe(true)
+    // Functions older than the field send none.
+    expect(takesCorrection({}, 'EUR')).toBe(true)
   })
 })
 

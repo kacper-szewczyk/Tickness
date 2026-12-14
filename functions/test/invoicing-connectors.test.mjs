@@ -237,6 +237,8 @@ test('the owner sees each tool with its fields, and never a stored value', async
   assert.equal(byId.fakturownia.correctionReasonKinds, false)
   assert.equal(byId.fake.name, 'Test invoicing')
   assert.equal(byId.fake.corrections, true)
+  assert.equal(byId.fake.correctionCurrencies, null)
+  assert.deepEqual(byId.ifirma.correctionCurrencies, ['PLN'])
 
   const unknown = await connect('nope', { apiKey: FAKE_KEY })
   assert.equal(unknown.details.reason, 'unknownConnector')
@@ -325,6 +327,12 @@ test("a correction goes to the invoice's tool with only the changed lines", asyn
     sent.lines.map((line) => [line.before.name, line.before.quantityHundredths, line.after.quantityHundredths]),
     [['Website', 300, 200]],
   )
+  // Every line as it should be, for a tool that takes the corrected state.
+  assert.deepEqual(
+    sent.allLines.map((line) => [line.name, line.quantityHundredths]),
+    invoiceDoc.data().lines.map((line) => [line.name, line.name === 'Website' ? 200 : line.quantityHundredths]),
+  )
+  assert.equal(sent.exemptionId, null)
   const correction = await invoiceOf(corrected.correction.invoiceId)
   assert.equal(correction.provider, 'fake')
   assert.equal(correction.kind, 'correction')

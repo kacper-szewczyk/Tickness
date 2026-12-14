@@ -123,6 +123,14 @@ export type NewCorrection = {
   /** Whether the tool sends the correction to KSeF as soon as it creates it; only for a tool with `sendToKsef`. */
   sendToKsef: boolean
   lines: { before: ConnectorLine; after: ConnectorLine }[]
+  /**
+   * Every line of the invoice as it should be after the correction, unchanged lines too, in the invoice's order: for a
+   * tool that takes a correction as the invoice's corrected state rather than as the changed lines.
+   */
+  allLines: ConnectorLine[]
+  /** The corrected invoice's exemption reason and the basis the owner typed, at the `zw` rate; else null. */
+  exemptionId: string | null
+  exemptionText: string | null
 }
 
 /** What a stored invoice record is: an invoice of one of the kinds, or a correction of one. */
@@ -172,6 +180,8 @@ export interface InvoicingConnector {
   readonly exemptions: boolean
   /** The currencies the tool takes a proforma in; null for any currency. */
   readonly proformaCurrencies: readonly string[] | null
+  /** The currencies of the invoices the tool takes a correction of, for a tool with `corrections`; null for any. */
+  readonly correctionCurrencies: readonly string[] | null
 
   /**
    * Normalizes the credentials the owner typed, or the stored ones, keyed by credential field ID. Throws
@@ -208,6 +218,7 @@ export type ConnectorDescription = Pick<
   | 'sendToKsef'
   | 'exemptions'
   | 'proformaCurrencies'
+  | 'correctionCurrencies'
 >
 
 export function describeConnector(connector: InvoicingConnector): ConnectorDescription {
@@ -222,6 +233,7 @@ export function describeConnector(connector: InvoicingConnector): ConnectorDescr
     sendToKsef,
     exemptions,
     proformaCurrencies,
+    correctionCurrencies,
   } = connector
   return {
     id,
@@ -234,5 +246,6 @@ export function describeConnector(connector: InvoicingConnector): ConnectorDescr
     sendToKsef,
     exemptions,
     proformaCurrencies,
+    correctionCurrencies,
   }
 }

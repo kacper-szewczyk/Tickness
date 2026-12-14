@@ -1213,6 +1213,7 @@
       "count_many": "{{count}} entradas cambiadas después de facturar",
       "vatHelp": "Crea una factura rectificativa para las líneas cambiadas, o ignora los cambios y deja la factura como está. Las entradas que salen de su línea se pueden volver a facturar.",
       "proformaHelp": "Las proformas no se pueden rectificar desde Tickness. Ignora los cambios o cambia la proforma en {{connector}}.",
+      "currencyHelp": "Tickness solo crea en {{connector}} correcciones de facturas en {{currencies}}. Corrige esta factura en {{connector}} y después ignora aquí los cambios.",
       "reason": "Motivo de la rectificación",
       "reasonRequired": "Escribe un motivo para la rectificación.",
       "reasonKind": "Tipo de rectificación",
