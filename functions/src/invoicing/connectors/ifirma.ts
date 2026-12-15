@@ -4,7 +4,8 @@
 // - VAT invoices in PLN go to `fakturakraj.json`, in any other currency to `fakturawaluta.json` with the NBP rate of
 //   the business day before the issue date, which iFirma needs from the caller (../nbpRate.ts).
 // - Proformas go to `fakturaproformakraj.json`, which has no currency, so they are PLN only (`proformaCurrencies`).
-// - The `np` rate (reverse charge, export of services) needs other endpoints and is not offered.
+// - The `np` rate goes to the export-of-services endpoints: `fakturaeksportuslugue.json` for a buyer in another EU
+//   country (reverse charge, art. 28b), `fakturaeksportuslug.json` for one outside the EU, in PLN or another currency.
 // - Corrections of domestic invoices go to `fakturakraj/korekta/{id}.json` as the invoice's corrected state: every
 //   line as it should be. iFirma documents no correction of an invoice in a foreign currency, so those are corrected
 //   in iFirma (`correctionCurrencies`).
@@ -50,17 +51,65 @@ export function ifirmaBaseUrl(): string {
  * The iFirma endpoint an invoice went to: a domestic VAT invoice, one in a foreign currency, a proforma, or a
  * correction of a domestic invoice.
  */
-export type IfirmaDocument = 'kraj' | 'waluta' | 'proforma' | 'korekta'
+export type IfirmaDocument = 'kraj' | 'waluta' | 'proforma' | 'korekta' | 'uslugiue' | 'uslugi'
 
 const CREATE_PATH: Record<Exclude<IfirmaDocument, 'korekta'>, string> = {
   kraj: '/fakturakraj.json',
   waluta: '/fakturawaluta.json',
   proforma: '/fakturaproformakraj.json',
+  uslugiue: '/fakturaeksportuslugue.json',
+  uslugi: '/fakturaeksportuslug.json',
 }
 
-/** Where a new invoice goes. Throws a validation error for a proforma in a currency other than PLN. */
-export function ifirmaDocument(invoice: Pick<NewInvoice, 'kind' | 'currency'>): Exclude<IfirmaDocument, 'korekta'> {
+/** The EU member states by ISO code, Poland included, for the export-of-services endpoint of an `np` invoice. */
+export const EU_COUNTRIES: ReadonlySet<string> = new Set([
+  'AT',
+  'BE',
+  'BG',
+  'CY',
+  'CZ',
+  'DE',
+  'DK',
+  'EE',
+  'ES',
+  'FI',
+  'FR',
+  'GR',
+  'HR',
+  'HU',
+  'IE',
+  'IT',
+  'LT',
+  'LU',
+  'LV',
+  'MT',
+  'NL',
+  'PL',
+  'PT',
+  'RO',
+  'SE',
+  'SI',
+  'SK',
+])
+
+/**
+ * Where a new invoice goes. Throws a validation error for a proforma in a currency other than PLN, and for an `np`
+ * invoice that is a proforma or for a buyer in Poland.
+ */
+export function ifirmaDocument(
+  invoice: Pick<NewInvoice, 'kind' | 'currency' | 'taxRate' | 'buyer'>,
+): Exclude<IfirmaDocument, 'korekta'> {
   const pln = invoice.currency.toUpperCase() === 'PLN'
+  if (invoice.taxRate === 'np') {
+    if (invoice.kind === 'proforma') {
+      throw new ConnectorError(NAME, 'validation', 0, ['iFirma takes the np rate on VAT invoices only, not proformas.'])
+    }
+    const country = invoice.buyer.billing.country.trim().toUpperCase()
+    if (country === 'PL') {
+      throw new ConnectorError(NAME, 'validation', 0, ['iFirma takes the np rate for buyers outside Poland only.'])
+    }
+    return EU_COUNTRIES.has(country) ? 'uslugiue' : 'uslugi'
+  }
   if (invoice.kind === 'proforma') {
     if (!pln) throw new ConnectorError(NAME, 'validation', 0, ['iFirma creates proformas in PLN only.'])
     return 'proforma'
@@ -78,7 +127,9 @@ export function readIfirmaExternalId(externalId: ExternalId): {
   issueDay: string
   id: string
 } {
-  const match = /^(kraj|waluta|proforma|korekta)\|(\d{4}-\d{2}-\d{2})\|(\d{1,15})$/.exec(String(externalId))
+  const match = /^(kraj|waluta|proforma|korekta|uslugiue|uslugi)\|(\d{4}-\d{2}-\d{2})\|(\d{1,15})$/.exec(
+    String(externalId),
+  )
   if (!match) throw new ConnectorError(NAME, 'notFound', 0)
   return { document: match[1] as IfirmaDocument, issueDay: match[2], id: match[3] }
 }
@@ -160,7 +211,7 @@ export function ifirmaContractor(
 /** A line's VAT rate as iFirma takes it: a fraction with the `PRC` type, or no rate with `ZW` for an exempt line. */
 export function ifirmaRate(tax: InvoiceTaxRate): { StawkaVat: number | null; TypStawkiVat: 'PRC' | 'ZW' } {
   if (tax === 'zw') return { StawkaVat: null, TypStawkiVat: 'ZW' }
-  if (tax === 'np') throw new ConnectorError(NAME, 'validation', 0, ['iFirma does not take the np rate from Tickness.'])
+  if (tax === 'np') throw new ConnectorError(NAME, 'validation', 0, [NP_ENDPOINTS])
   return { StawkaVat: Number(tax) / 100, TypStawkiVat: 'PRC' }
 }
 
@@ -181,6 +232,18 @@ export function ifirmaLine(line: ConnectorLine, tax: InvoiceTaxRate, foreign: bo
   }
 }
 
+/** The counter of the number the owner chose, sent as `Numer`; null lets iFirma number the invoice. */
+function ifirmaCounter(invoice: Pick<NewInvoice, 'number' | 'issueDay'>): number | null {
+  if (invoice.number === null) return null
+  const numer = invoiceCounter(invoice.number, invoice.issueDay)
+  if (numer === null) {
+    throw new ConnectorError(NAME, 'validation', 0, [`iFirma needs a number with a counter, such as 13/12/2026.`])
+  }
+  return numer
+}
+
+const NP_ENDPOINTS = 'iFirma takes the np rate on export-of-services invoices only.'
+
 /**
  * The body of a new invoice or proforma. `rate` is the NBP rate, for an invoice in a foreign currency. The fields
  * iFirma requires that Tickness has no setting for take fixed values: payment by transfer, no recipient's signature,
@@ -191,13 +254,8 @@ export function ifirmaInvoice(
   document: IfirmaDocument,
   rate: number | null,
 ): Record<string, unknown> {
-  let numer: number | null = null
-  if (invoice.number !== null) {
-    numer = invoiceCounter(invoice.number, invoice.issueDay)
-    if (numer === null) {
-      throw new ConnectorError(NAME, 'validation', 0, [`iFirma needs a number with a counter, such as 13/12/2026.`])
-    }
-  }
+  if (invoice.taxRate === 'np') throw new ConnectorError(NAME, 'validation', 0, [NP_ENDPOINTS])
+  const numer = ifirmaCounter(invoice)
   const foreign = document === 'waluta'
   return {
     LiczOd: 'NET',
@@ -225,13 +283,71 @@ export function ifirmaInvoice(
   }
 }
 
+/** The note printed on an `np` invoice, in Polish and in English, by its endpoint. */
+export const IFIRMA_NP_NOTES: Record<'uslugiue' | 'uslugi', string> = {
+  uslugiue: 'Odwrotne obciążenie / Reverse charge',
+  uslugi: 'Usługa niepodlegająca opodatkowaniu w Polsce / Not subject to Polish VAT',
+}
+
+/** iFirma's country name for a buyer, in English as the invoice is (`Kraj` is required on these endpoints). */
+function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+/**
+ * The body of an `np` invoice, for the export-of-services endpoints. The invoice is in English with Polish names, as
+ * iFirma prints both (`NazwaPelnaObca`); its service name is the first line's. The tax point and the sale date are
+ * the sale day. For a buyer outside the EU the service is one supplied under art. 28b (business to business, taxed
+ * where the buyer is). An EU company needs its EU VAT number for the reverse charge.
+ */
+export function ifirmaExportInvoice(
+  invoice: NewInvoice,
+  document: 'uslugiue' | 'uslugi',
+  rate: number | null,
+): Record<string, unknown> {
+  const billing = invoice.buyer.billing
+  const eu = document === 'uslugiue'
+  if (eu && billing.buyerType === 'company' && !ifirmaTaxId(billing).PrefiksUE) {
+    throw new ConnectorError(NAME, 'validation', 0, ['iFirma needs the EU VAT number of an EU business for np.'])
+  }
+  const numer = ifirmaCounter(invoice)
+  const currency = invoice.currency.toUpperCase()
+  const foreign = currency !== 'PLN'
+  const contractor = ifirmaContractor(invoice.buyer.clientName, billing, invoice.buyer.person)
+  const code = String(contractor.KodKraju)
+  return {
+    NazwaUslugi: (invoice.lines[0]?.name ?? '').slice(0, 300),
+    ...(eu ? { Zaplacono: 0 } : { UslugaSwiadczonaTrybArt28b: true }),
+    DataWystawienia: invoice.issueDay,
+    DataSprzedazy: invoice.sellDay,
+    FormatDatySprzedazy: 'MSC',
+    DataObowiazkuPodatkowego: invoice.sellDay,
+    SposobZaplaty: 'PRZ',
+    NazwaSeriiNumeracji: 'default',
+    Jezyk: 'en',
+    Waluta: currency,
+    ...(foreign ? { KursWalutyWidoczny: true, KursWalutyZDniaPoprzedzajacegoDzienWystawieniaFaktury: rate } : {}),
+    RodzajPodpisuOdbiorcy: 'BPO',
+    Uwagi: IFIRMA_NP_NOTES[document],
+    WidocznyNumerGios: false,
+    Numer: numer === null ? null : String(numer),
+    Pozycje: invoice.lines.map((line) => ifirmaLine(line, '0', true)),
+    // iFirma writes Greece as EL, as in its VAT numbers.
+    Kontrahent: { ...contractor, KodKraju: code === 'GR' ? 'EL' : code, Kraj: countryName(code) },
+  }
+}
+
 /** iFirma's reason for a correction (`PowodKorekty`): an error on the invoice, or a reduction such as a discount. */
 export const IFIRMA_CORRECTION_REASONS: Record<CorrectionReasonKind, string> = {
   mistake: 'POMYLKI',
   other: 'OBOW_RABAT',
 }
 
-const PLN_CORRECTIONS_ONLY = 'iFirma takes corrections of PLN invoices only from Tickness.'
+const PLN_CORRECTIONS_ONLY = 'iFirma takes corrections of domestic PLN invoices only from Tickness.'
 
 /**
  * The body of a correction. iFirma takes every line of the invoice as it should be (`Pozycje`, at least as many lines
@@ -383,6 +499,8 @@ const KSEF_TYPE: Record<Exclude<IfirmaDocument, 'proforma'>, string> = {
   kraj: '/fakturakraj',
   waluta: '/fakturawaluta',
   korekta: '/fakturakraj/korekta',
+  uslugiue: '/fakturaeksportuslugue',
+  uslugi: '/fakturaeksportuslug',
 }
 
 /**
@@ -425,7 +543,7 @@ export const ifirma: InvoicingConnector = {
     { id: 'invoiceKey', secret: true, maxLength: 200 },
   ],
   kinds: ['vat', 'proforma'],
-  taxRates: ['23', '8', '5', '0', 'zw'],
+  taxRates: ['23', '8', '5', '0', 'zw', 'np'],
   corrections: true,
   correctionReasonKinds: true,
   sendToKsef: true,
@@ -457,8 +575,13 @@ export const ifirma: InvoicingConnector = {
 
   async createInvoice(credentials, invoice) {
     const document = ifirmaDocument(invoice)
-    const rate = document === 'waluta' ? (await nbpRateBefore(invoice.currency, invoice.issueDay)).mid : null
-    const answer = await request(credentials, 'POST', CREATE_PATH[document], ifirmaInvoice(invoice, document, rate))
+    const foreign = invoice.currency.toUpperCase() !== 'PLN' && document !== 'proforma'
+    const rate = foreign ? (await nbpRateBefore(invoice.currency, invoice.issueDay)).mid : null
+    const body =
+      document === 'uslugiue' || document === 'uslugi'
+        ? ifirmaExportInvoice(invoice, document, rate)
+        : ifirmaInvoice(invoice, document, rate)
+    const answer = await request(credentials, 'POST', CREATE_PATH[document], body)
     const id = readCreatedId(answer)
     const sendToKsef = invoice.sendToKsef && document !== 'proforma'
     return afterCreate(credentials, document, invoice.issueDay, id, sendToKsef, invoice.number ?? id)
