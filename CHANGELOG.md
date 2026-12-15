@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.77.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.76.0...ticknest-v1.77.0) (2026-12-15)
+
+
+### Features
+
+* invoice the np rate in iFirma through export-of-services invoices ([#446](https://github.com/kacper-szewczyk/Ticknest/issues/446)) ([c311454](https://github.com/kacper-szewczyk/Ticknest/commit/c3114548a4677a545dcaccdaaf16e488b4a518fe))
+
 ## [1.76.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.75.0...ticknest-v1.76.0) (2026-12-14)
 
 
