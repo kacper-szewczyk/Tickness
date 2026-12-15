@@ -8,6 +8,8 @@ import {
   ifirmaCorrection,
   ifirmaDocument,
   ifirmaErrorKind,
+  ifirmaExportInvoice,
+  IFIRMA_NP_NOTES,
   ifirmaInvoice,
   ifirmaLegalBasis,
   ifirmaLine,
@@ -68,6 +70,14 @@ const correction: NewCorrection = {
   allLines: [lowered, other],
   exemptionId: null,
   exemptionText: null,
+}
+
+const euCompany = { ...company, taxIdKind: 'euVat' as const, taxId: 'DE123456789', country: 'de', postcode: '10115' }
+const usCompany = { ...company, taxIdKind: 'other' as const, taxId: '12-3456789', country: 'US', postcode: '10001' }
+const npInvoice: NewInvoice = {
+  ...invoice,
+  taxRate: 'np',
+  buyer: { clientName: 'Acme', billing: euCompany, person: undefined },
 }
 
 const credentials = { login: 'owner@acme.test', invoiceKey: 'EAB0D8ACF3308F3B' }
@@ -179,10 +189,28 @@ describe('ifirmaRate and ifirmaLine', () => {
 
 describe('ifirmaDocument', () => {
   it('picks the endpoint by kind and currency', () => {
-    expect(ifirmaDocument({ kind: 'vat', currency: 'PLN' })).toBe('kraj')
-    expect(ifirmaDocument({ kind: 'vat', currency: 'EUR' })).toBe('waluta')
-    expect(ifirmaDocument({ kind: 'proforma', currency: 'PLN' })).toBe('proforma')
-    expect(() => ifirmaDocument({ kind: 'proforma', currency: 'EUR' })).toThrow(ConnectorError)
+    expect(ifirmaDocument({ ...invoice, currency: 'PLN' })).toBe('kraj')
+    expect(ifirmaDocument({ ...invoice, currency: 'EUR' })).toBe('waluta')
+    expect(ifirmaDocument({ ...invoice, kind: 'proforma', currency: 'PLN' })).toBe('proforma')
+    expect(() => ifirmaDocument({ ...invoice, kind: 'proforma', currency: 'EUR' })).toThrow(ConnectorError)
+  })
+
+  it('sends np to the export-of-services endpoint by the buyer’s country', () => {
+    expect(ifirmaDocument(npInvoice)).toBe('uslugiue')
+    expect(ifirmaDocument({ ...npInvoice, currency: 'USD' })).toBe('uslugiue')
+    const us = { ...npInvoice, buyer: { ...npInvoice.buyer, billing: usCompany } }
+    expect(ifirmaDocument(us)).toBe('uslugi')
+    const person = {
+      ...npInvoice,
+      buyer: { ...npInvoice.buyer, billing: { buyerType: 'person' as const, country: 'NO', currency: '' } },
+    }
+    expect(ifirmaDocument(person)).toBe('uslugi')
+  })
+
+  it('refuses np on a proforma or for a buyer in Poland', () => {
+    expect(() => ifirmaDocument({ ...npInvoice, kind: 'proforma' })).toThrow(ConnectorError)
+    const polish = { ...npInvoice, buyer: { ...npInvoice.buyer, billing: company } }
+    expect(() => ifirmaDocument(polish)).toThrow(ConnectorError)
   })
 })
 
@@ -246,6 +274,71 @@ describe('ifirmaInvoice', () => {
     const exempt = { ...invoice, taxRate: 'zw' as const, exemptionId: 'art113_9' }
     expect(ifirmaInvoice(exempt, 'kraj', null).PodstawaPrawna).toBe('art. 113 ust. 9 ustawy o VAT')
     expect(ifirmaInvoice(invoice, 'kraj', null)).not.toHaveProperty('PodstawaPrawna')
+  })
+})
+
+describe('ifirmaExportInvoice', () => {
+  it('builds an np invoice in PLN for an EU business, with the reverse-charge note', () => {
+    expect(ifirmaExportInvoice(npInvoice, 'uslugiue', null)).toEqual({
+      NazwaUslugi: 'Development',
+      Zaplacono: 0,
+      DataWystawienia: '2026-12-11',
+      DataSprzedazy: '2026-11-30',
+      FormatDatySprzedazy: 'MSC',
+      DataObowiazkuPodatkowego: '2026-11-30',
+      SposobZaplaty: 'PRZ',
+      NazwaSeriiNumeracji: 'default',
+      Jezyk: 'en',
+      Waluta: 'PLN',
+      RodzajPodpisuOdbiorcy: 'BPO',
+      Uwagi: IFIRMA_NP_NOTES.uslugiue,
+      WidocznyNumerGios: false,
+      Numer: null,
+      Pozycje: [{ ...ifirmaLine(line, '0', true), StawkaVat: 0, TypStawkiVat: 'PRC' }],
+      Kontrahent: { ...ifirmaContractor('Acme', euCompany, undefined), Kraj: 'Germany' },
+    })
+  })
+
+  it('builds an np invoice in a foreign currency for a business outside the EU, under art. 28b', () => {
+    const us = { ...npInvoice, currency: 'usd', number: '7/12/2026', buyer: { ...npInvoice.buyer, billing: usCompany } }
+    const body = ifirmaExportInvoice(us, 'uslugi', 3.9876)
+    expect(body).toMatchObject({
+      UslugaSwiadczonaTrybArt28b: true,
+      Waluta: 'USD',
+      KursWalutyWidoczny: true,
+      KursWalutyZDniaPoprzedzajacegoDzienWystawieniaFaktury: 3.9876,
+      Uwagi: IFIRMA_NP_NOTES.uslugi,
+      Numer: '7',
+      Kontrahent: { NIP: '123456789', KodKraju: 'US', Kraj: 'United States' },
+    })
+    expect(body).not.toHaveProperty('Zaplacono')
+  })
+
+  it('writes Greece as EL', () => {
+    const greek = { ...euCompany, taxId: 'EL123456789', country: 'GR' }
+    const body = ifirmaExportInvoice({ ...npInvoice, buyer: { ...npInvoice.buyer, billing: greek } }, 'uslugiue', null)
+    expect(body.Kontrahent).toMatchObject({ KodKraju: 'EL', PrefiksUE: 'EL', Kraj: 'Greece' })
+  })
+
+  it('refuses an EU business without an EU VAT number, but takes a person', () => {
+    const noVat = {
+      ...npInvoice,
+      buyer: { ...npInvoice.buyer, billing: { ...euCompany, taxIdKind: 'other' as const } },
+    }
+    expect(() => ifirmaExportInvoice(noVat, 'uslugiue', null)).toThrow(ConnectorError)
+    const person = {
+      ...npInvoice,
+      buyer: {
+        clientName: 'Hans',
+        billing: { buyerType: 'person' as const, country: 'DE', currency: '' },
+        person: { firstName: 'Hans', lastName: 'M', street: 'A 1', postcode: '10115', city: 'Berlin', email: '' },
+      },
+    }
+    expect(ifirmaExportInvoice(person, 'uslugiue', null).Kontrahent).toMatchObject({ OsobaFizyczna: true })
+  })
+
+  it('keeps np off the domestic endpoints', () => {
+    expect(() => ifirmaInvoice(npInvoice, 'kraj', null)).toThrow(ConnectorError)
   })
 })
 
@@ -413,6 +506,45 @@ describe('requests', () => {
     )
     const body = JSON.parse(fetchMock.mock.calls[1][1].body)
     expect(body.KursWalutyZDniaPoprzedzajacegoDzienWystawieniaFaktury).toBe(4.2134)
+  })
+
+  it('creates an np invoice in a foreign currency, sends it to KSeF and reads it back from the invoice list', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.startsWith('https://api.nbp.pl/')) {
+        return reply(200, { rates: [{ no: '237/A/NBP/2026', effectiveDate: '2026-12-10', mid: 4.2134 }] })
+      }
+      if (url.endsWith('/fakturaeksportuslugue.json')) return ok({ Identyfikator: '57' })
+      if (url.includes('/ksef/send/')) return ok({})
+      return ok({ Wynik: [listRow(57, '4/12/2026')] })
+    })
+    const created = await ifirma.createInvoice(credentials, { ...npInvoice, currency: 'EUR', sendToKsef: true })
+    expect(created).toMatchObject({ externalId: 'uslugiue|2026-12-11|57', number: '4/12/2026' })
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls[1]).toBe('https://www.ifirma.pl/iapi/fakturaeksportuslugue.json')
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+      Waluta: 'EUR',
+      KursWalutyZDniaPoprzedzajacegoDzienWystawieniaFaktury: 4.2134,
+    })
+    expect(urls[2]).toBe('https://www.ifirma.pl/iapi/fakturaeksportuslugue/ksef/send/57.json')
+    expect(urls[3]).toMatch(/\/faktury\.json\?/)
+  })
+
+  it('creates an np invoice in PLN for a buyer outside the EU without an NBP rate', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/fakturaeksportuslug.json')) return ok({ Identyfikator: '58' })
+      return ok({ Wynik: [listRow(58, '5/12/2026')] })
+    })
+    const us = { ...npInvoice, buyer: { ...npInvoice.buyer, billing: usCompany } }
+    const created = await ifirma.createInvoice(credentials, us)
+    expect(created.externalId).toBe('uslugi|2026-12-11|58')
+    expect(fetchMock.mock.calls[0][0]).toBe('https://www.ifirma.pl/iapi/fakturaeksportuslug.json')
+  })
+
+  it('refuses to correct an np invoice', async () => {
+    await expect(
+      ifirma.createCorrection!(credentials, { ...correction, externalId: 'uslugiue|2026-12-11|57', taxRate: 'np' }),
+    ).rejects.toMatchObject({ kind: 'validation' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('reads a proforma back from the proforma list', async () => {
