@@ -19,6 +19,13 @@ const AttendanceQrDialog = lazy(() =>
   import('./AttendanceQrDialog').then((module) => ({ default: module.AttendanceQrDialog })),
 )
 
+const AttendanceCorrectionDialog = lazy(() =>
+  import('./AttendanceCorrectionDialog').then((module) => ({ default: module.AttendanceCorrectionDialog })),
+)
+const AttendanceHistoryDialog = lazy(() =>
+  import('./AttendanceHistoryDialog').then((module) => ({ default: module.AttendanceHistoryDialog })),
+)
+
 /** Clock-in and clock-out times by week: a member's own, or everyone's for owners and managers. */
 export function AttendancePanel({
   workspaceId,
@@ -41,6 +48,9 @@ export function AttendancePanel({
   const [loaded, setLoaded] = useState<{ weekStart: string; shifts: Shift[] } | null>(null)
   const [personId, setPersonId] = useState('')
   const [printing, setPrinting] = useState(false)
+  const [correcting, setCorrecting] = useState<Shift | null>(null)
+  const [historyOf, setHistoryOf] = useState<Shift | null>(null)
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
 
@@ -125,6 +135,11 @@ export function AttendancePanel({
           </SelectField>
         )}
       </Stack>
+      {notice && (
+        <FormMessage severity="success" testId="attendance-notice">
+          {notice}
+        </FormMessage>
+      )}
       {error && <FormMessage severity="error">{error}</FormMessage>}
       {weekShifts === undefined ? (
         !error && <LoadingState label={t('screen.loading')} sx={{ py: 6 }} />
@@ -173,7 +188,17 @@ export function AttendancePanel({
                 )}
               </SubHeading>
               {dayShifts.map((shift) => (
-                <ShiftRow key={shift.id} shift={shift} now={now} showPerson={seesAllEntries} />
+                <ShiftRow
+                  key={shift.id}
+                  shift={shift}
+                  now={now}
+                  managed={seesAllEntries}
+                  onCorrect={() => {
+                    setNotice('')
+                    setCorrecting(shift)
+                  }}
+                  onShowHistory={() => setHistoryOf(shift)}
+                />
               ))}
             </Box>
           ))}
@@ -188,6 +213,22 @@ export function AttendancePanel({
           />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        {correcting && (
+          <AttendanceCorrectionDialog
+            workspaceId={workspaceId}
+            shift={correcting}
+            onClose={() => setCorrecting(null)}
+            onSaved={() => {
+              setNotice(t('correct.saved', { name: correcting.userDisplayName }))
+              setCorrecting(null)
+            }}
+          />
+        )}
+        {historyOf && (
+          <AttendanceHistoryDialog workspaceId={workspaceId} shift={historyOf} onClose={() => setHistoryOf(null)} />
+        )}
+      </Suspense>
     </SectionCard>
   )
 }
@@ -208,7 +249,20 @@ function Duration({ children }: { children: string }) {
   )
 }
 
-function ShiftRow({ shift, now, showPerson }: { shift: Shift; now: number; showPerson: boolean }) {
+function ShiftRow({
+  shift,
+  now,
+  managed,
+  onCorrect,
+  onShowHistory,
+}: {
+  shift: Shift
+  now: number
+  /** Shown to an owner or manager: names the person and offers a correction. */
+  managed: boolean
+  onCorrect: () => void
+  onShowHistory: () => void
+}) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
   const language = useAppLanguage()
   const { time, duration } = useAttendanceFormat()
@@ -222,6 +276,11 @@ function ShiftRow({ shift, now, showPerson }: { shift: Shift; now: number; showP
         : new Intl.DateTimeFormat(language, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(
             shift.endMs,
           )
+  // Names the shift for screen readers, which read each button on its own.
+  const shiftName = {
+    name: shift.userDisplayName,
+    start: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(shift.startMs),
+  }
   const startedByQr = shift.startSource === 'printed-qr'
   const endedByQr = shift.endSource === 'printed-qr'
   const details = [
@@ -231,8 +290,9 @@ function ShiftRow({ shift, now, showPerson }: { shift: Shift; now: number; showP
 
   return (
     <ListRow testId="attendance-shift" sx={{ flexWrap: 'wrap' }}>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        {showPerson && (
+      {/* On a phone the buttons go on a line of their own, rather than squeezing the name and times. */}
+      <Box sx={{ minWidth: 0, flex: '1 1 200px' }}>
+        {managed && (
           <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
             {shift.userDisplayName}
           </Typography>
@@ -246,7 +306,10 @@ function ShiftRow({ shift, now, showPerson }: { shift: Shift; now: number; showP
           </Typography>
         )}
       </Box>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+      <Stack
+        direction="row"
+        sx={{ alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1, ml: 'auto' }}
+      >
         {status === 'open' && <Chip size="small" color="success" variant="outlined" label={t('page.open')} />}
         {status === 'missing-clock-out' && (
           <Chip
@@ -256,6 +319,26 @@ function ShiftRow({ shift, now, showPerson }: { shift: Shift; now: number; showP
             label={t('page.missing')}
             data-testid="attendance-missing"
           />
+        )}
+        {shift.corrected && (
+          <Button
+            size="small"
+            onClick={onShowHistory}
+            aria-label={t('history.actionFor', shiftName)}
+            data-testid="attendance-history"
+          >
+            {t('history.action')}
+          </Button>
+        )}
+        {managed && (
+          <Button
+            size="small"
+            onClick={onCorrect}
+            aria-label={t('correct.actionFor', shiftName)}
+            data-testid="attendance-correct"
+          >
+            {t('correct.action')}
+          </Button>
         )}
         <Duration>{duration(shiftMillis(shift, now))}</Duration>
       </Stack>

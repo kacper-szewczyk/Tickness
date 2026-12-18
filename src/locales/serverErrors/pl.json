@@ -93,6 +93,16 @@
   "attendanceOwnerOnly": "Tylko właściciel przestrzeni roboczej może zmieniać ustawienia obecności.",
   "attendanceOff": "Obecność jest wyłączona w tej przestrzeni roboczej. Poproś właściciela o jej włączenie.",
   "attendanceChangedConcurrently": "W tej samej chwili odnotowano wejście lub wyjście na innym urządzeniu. Spróbuj ponownie.",
+  "attendanceManagersOnly": "Tylko właściciele i menedżerowie mogą poprawiać wpisy obecności.",
+  "attendanceShiftNotFound": "Ten wpis obecności już nie istnieje.",
+  "attendanceShiftChanged": "Ten wpis zmienił się od czasu otwarcia. Zamknij okno i popraw go ponownie.",
+  "attendanceNothingChanged": "Najpierw zmień godzinę rozpoczęcia lub zakończenia.",
+  "attendanceInFuture": "Praca nie może zaczynać się ani kończyć w przyszłości.",
+  "attendanceMovedTooFar": "Rozpoczęcie można przesunąć najwyżej o {{max}} godz.",
+  "attendanceEndRequired": "Podaj godzinę zakończenia pracy.",
+  "attendanceEndBeforeStart": "Zakończenie musi być późniejsze niż rozpoczęcie.",
+  "attendanceTooLong": "Praca nie może trwać dłużej niż {{max}} godz.",
+  "attendanceOverlap": "Te godziny nakładają się na inny wpis tej samej osoby.",
   "connectionRequestExpired": "To żądanie połączenia wygasło. Połącz się ponownie z poziomu aplikacji AI.",
   "connectedAppNotFound": "Ta połączona aplikacja już nie istnieje."
 }

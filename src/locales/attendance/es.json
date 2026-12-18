@@ -48,6 +48,30 @@
     "qrOut": "Salida con código QR impreso",
     "removed": "Terminó al salir del espacio de trabajo"
   },
+  "correct": {
+    "action": "Corregir",
+    "actionFor": "Corregir el turno de {{name}}, {{start}}",
+    "title": "Corregir un turno: {{name}}",
+    "intro": "Las horas están en tu zona horaria. Las horas anteriores, tu nombre y el motivo se guardan y se muestran con el turno.",
+    "start": "Inicio",
+    "end": "Fin",
+    "endRunning": "Déjalo vacío si la persona sigue trabajando.",
+    "reason": "Motivo",
+    "reasonHint": "La persona verá este motivo.",
+    "save": "Guardar corrección",
+    "saved": "Turno corregido: {{name}}."
+  },
+  "history": {
+    "action": "Corregido",
+    "actionFor": "Corregido: ver los cambios del turno de {{name}}, {{start}}",
+    "title": "Correcciones: {{name}}",
+    "loading": "Cargando las correcciones…",
+    "by": "{{name}}, {{time}}",
+    "start": "Inicio: {{from}} → {{to}}",
+    "end": "Fin: {{from}} → {{to}}",
+    "reason": "Motivo: {{reason}}",
+    "close": "Cerrar"
+  },
   "qr": {
     "action": "Imprimir código QR",
     "title": "Código QR de asistencia",

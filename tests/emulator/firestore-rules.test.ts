@@ -45,6 +45,7 @@ import {
   seedWorkspace,
   TASK_ID,
   WORKSPACE_ID,
+  shiftChangeFixture,
   shiftFixture,
   shiftId,
 } from './setup'
@@ -532,6 +533,27 @@ describe('Firestore rules matrix', () => {
     deleteDoc(doc(db, WS, 'attendance', shiftId(uid))),
   )
 
+  matrix('read the corrections of own attendance (query)', MEMBERS, ({ db, uid }) =>
+    getDocs(query(collection(db, WS, 'attendance', shiftId(uid), 'changes'), orderBy('createdAt', 'desc'))),
+  )
+
+  matrix("read the corrections of another member's attendance (query)", ENTRY_READERS, (subject) => {
+    const other = subject.role === 'owner' ? MEMBER.uid : OTHER_MEMBER.uid
+    return getDocs(query(collection(subject.db, WS, 'attendance', shiftId(other), 'changes')))
+  })
+
+  matrix('create an attendance correction from a web client', DENY_ALL, ({ db, uid }) =>
+    setDoc(doc(db, WS, 'attendance', shiftId(uid), 'changes', 'change-new'), shiftChangeFixture()),
+  )
+
+  matrix('change an attendance correction from a web client', DENY_ALL, ({ db, uid }) =>
+    updateDoc(doc(db, WS, 'attendance', shiftId(uid), 'changes', 'change-1'), { reason: 'Other' }),
+  )
+
+  matrix('delete an attendance correction from a web client', DENY_ALL, ({ db, uid }) =>
+    deleteDoc(doc(db, WS, 'attendance', shiftId(uid), 'changes', 'change-1')),
+  )
+
   matrix('write own running shift from a web client', DENY_ALL, ({ db, uid }) =>
     setDoc(doc(db, WS, 'attendanceState', uid), { shiftId: 'shift-new' }),
   )
@@ -936,6 +958,7 @@ describe('removed members', () => {
     await assertFails(getDoc(doc(db, WS, 'leaveRequests', leaveRequestId(REMOVED_MEMBER.uid))))
     await assertFails(getDoc(doc(db, WS, 'leaveAllowances', leaveAllowanceId(REMOVED_MEMBER.uid))))
     await assertFails(getDoc(doc(db, WS, 'attendance', shiftId(REMOVED_MEMBER.uid))))
+    await assertFails(getDocs(collection(db, WS, 'attendance', shiftId(REMOVED_MEMBER.uid), 'changes')))
     await assertFails(getDoc(doc(db, WS, 'attendanceState', REMOVED_MEMBER.uid)))
     await assertFails(getDocs(collection(db, WS, 'leaveTypes')))
     await assertFails(setDoc(doc(db, WS, 'calendarPreferences', REMOVED_MEMBER.uid), calendarPreferences()))

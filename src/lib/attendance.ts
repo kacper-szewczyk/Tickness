@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -9,7 +10,13 @@ import {
   type QueryConstraint,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { type ClockOutSource, type ClockSource, shiftMillis, shiftStatus } from '../../shared/attendance'
+import {
+  type ClockSource,
+  shiftMillis,
+  type ShiftEndSource,
+  type ShiftStartSource,
+  shiftStatus,
+} from '../../shared/attendance'
 import { localDayBounds, localDayString, shiftDayString } from './dates'
 import { callFunction, db } from './firebase'
 
@@ -19,11 +26,13 @@ export type Shift = {
   uid: string
   userDisplayName: string
   startMs: number
-  startSource: ClockSource
+  startSource: ShiftStartSource
   /** Null while the shift is running, and for good when the member forgot to clock out. */
   endMs: number | null
-  endSource: ClockOutSource | null
+  endSource: ShiftEndSource | null
   missingClockOut: boolean
+  /** Whether an owner or manager changed the times; `loadShiftChanges` has the details. */
+  corrected: boolean
 }
 
 /** Follows when the member's running shift started, or null when they are not clocked in. */
@@ -70,10 +79,11 @@ export function subscribeToWeekShifts(
             uid: data.uid as string,
             userDisplayName: data.userDisplayName as string,
             startMs: (data.startAt as Timestamp).toMillis(),
-            startSource: data.startSource as ClockSource,
+            startSource: data.startSource as ShiftStartSource,
             endMs: data.endAt instanceof Timestamp ? data.endAt.toMillis() : null,
-            endSource: (data.endSource ?? null) as ClockOutSource | null,
+            endSource: (data.endSource ?? null) as ShiftEndSource | null,
             missingClockOut: data.missingClockOut === true,
+            corrected: data.correctedAt != null,
           }
         }),
       ),
@@ -104,6 +114,55 @@ export async function clockAttendance(
     direction,
     source,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  })
+}
+
+/** Owners and managers only. `shift` holds the times they saw, so a correction never overwrites a newer change. */
+export async function correctAttendance(
+  workspaceId: string,
+  shift: Shift,
+  times: { startMs: number; endMs: number | null },
+  reason: string,
+): Promise<void> {
+  await callFunction<Record<string, string | number | null>, unknown>('correctAttendance', {
+    workspaceId,
+    shiftId: shift.id,
+    fromStartAt: shift.startMs,
+    fromEndAt: shift.endMs,
+    startAt: times.startMs,
+    endAt: times.endMs,
+    reason,
+  })
+}
+
+/** One correction of a shift, with times in epoch milliseconds. */
+export type ShiftChange = {
+  id: string
+  changedByName: string
+  reason: string
+  createdMs: number
+  fromStartMs: number
+  fromEndMs: number | null
+  toStartMs: number
+  toEndMs: number | null
+}
+
+/** A shift's corrections, newest first. */
+export async function loadShiftChanges(workspaceId: string, shiftId: string): Promise<ShiftChange[]> {
+  const changes = collection(db, 'workspaces', workspaceId, 'attendance', shiftId, 'changes')
+  const snapshot = await getDocs(query(changes, orderBy('createdAt', 'desc')))
+  return snapshot.docs.map((item) => {
+    const data = item.data()
+    return {
+      id: item.id,
+      changedByName: data.changedByName as string,
+      reason: data.reason as string,
+      createdMs: (data.createdAt as Timestamp).toMillis(),
+      fromStartMs: (data.fromStartAt as Timestamp).toMillis(),
+      fromEndMs: (data.fromEndAt as Timestamp | null)?.toMillis() ?? null,
+      toStartMs: (data.toStartAt as Timestamp).toMillis(),
+      toEndMs: (data.toEndAt as Timestamp | null)?.toMillis() ?? null,
+    }
   })
 }
 

@@ -6,7 +6,7 @@ import {
   type Firestore,
   type Transaction,
 } from 'firebase-admin/firestore'
-import { type ClockOutSource, type ClockSource, isClockOutOverdue } from '../../../shared/attendance'
+import { type ClockSource, isClockOutOverdue, type ShiftEndSource } from '../../../shared/attendance'
 import { appError } from '../errors'
 
 export type ClockDirection = 'in' | 'out'
@@ -61,7 +61,7 @@ export async function readOpenShift(
 export function closeShift(
   transaction: Transaction,
   shift: OpenShift,
-  end: { nowMs: number; source: ClockOutSource; timeZone: string | null },
+  end: { nowMs: number; source: ShiftEndSource; timeZone: string | null },
 ): number | null {
   const missed = isClockOutOverdue(shift.startMs, end.nowMs)
   // Two servers' clocks can differ a little, so a quick clock-out never ends before its start.

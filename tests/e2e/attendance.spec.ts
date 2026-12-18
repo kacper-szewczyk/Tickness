@@ -62,6 +62,36 @@ test('the owner turns attendance on, prints the QR code, and a member clocks in 
     await expect(navItem(page, 'attendance')).toBeAttached()
   })
 
+  await test.step('the owner corrects it, and the member sees what changed and why', async () => {
+    await expect(page.getByTestId('attendance-correct')).toHaveCount(0)
+    await signOut(page)
+    await expect(page.getByTestId('demo-account-use').first()).toBeVisible()
+    await signInAs(page, 'owner')
+    await navigateTo(page, 'attendance')
+    // Newest first: the member's shift.
+    await page.getByTestId('attendance-correct').first().click()
+    const start = page.getByTestId('attendance-correct-start')
+    const minuteEarlier = await start.evaluate((input: HTMLInputElement) => {
+      const date = new Date(`${input.value}Z`)
+      date.setUTCMinutes(date.getUTCMinutes() - 1)
+      return date.toISOString().slice(0, 16)
+    })
+    await start.fill(minuteEarlier)
+    await page.getByTestId('attendance-correct-reason').fill('Clocked in late')
+    await expectNoAxeViolations(page, 'attendance correction')
+    await page.getByTestId('attendance-correct-save').click()
+    await expect(page.getByTestId('attendance-notice')).toBeVisible()
+    await signOut(page)
+    await expect(page.getByTestId('demo-account-use').first()).toBeVisible()
+
+    await signInAs(page, 'member')
+    await navigateTo(page, 'attendance')
+    await page.getByTestId('attendance-history').click()
+    await expect(page.getByTestId('attendance-change')).toContainText('Clocked in late')
+    await expectNoAxeViolations(page, 'attendance corrections')
+    await page.getByTestId('attendance-history-close').click()
+  })
+
   expect(consoleErrors).toEqual([])
 })
 

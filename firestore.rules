@@ -468,12 +468,22 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
-      // Attendance: who clocked in and out, and when. Written only by the clockAttendance callable, so nobody can set
-      // their own times. attendanceState names the member's running shift.
+      // Attendance: who clocked in and out, and when. Written only by the clockAttendance and
+      // correctAttendance callables, so nobody can set times without a trace. attendanceState names the member's
+      // running shift.
       match /attendance/{shiftId} {
         allow get, list: if isMember(workspaceId)
           && (canSeeAllEntries(workspaceId) || resource.data.uid == request.auth.uid);
         allow create, update, delete: if false;
+
+        // What an owner or manager corrected, when and why. Readable by whoever can read the shift.
+        match /changes/{changeId} {
+          allow get, list: if isMember(workspaceId)
+            && (canSeeAllEntries(workspaceId)
+              || get(/databases/$(database)/documents/workspaces/$(workspaceId)/attendance/$(shiftId)).data.uid
+                == request.auth.uid);
+          allow create, update, delete: if false;
+        }
       }
 
       match /attendanceState/{uid} {

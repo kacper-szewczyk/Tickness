@@ -49,6 +49,30 @@
     "qrOut": "Zakończenie z wydrukowanego kodu QR",
     "removed": "Zakończono przy usunięciu z przestrzeni roboczej"
   },
+  "correct": {
+    "action": "Popraw",
+    "actionFor": "Popraw wpis: {{name}}, {{start}}",
+    "title": "Popraw wpis: {{name}}",
+    "intro": "Godziny są w Twojej strefie czasowej. Poprzednie godziny, Twoje imię i powód zostają zapisane i są widoczne przy wpisie.",
+    "start": "Rozpoczęcie",
+    "end": "Zakończenie",
+    "endRunning": "Pozostaw puste, jeśli praca nadal trwa.",
+    "reason": "Powód",
+    "reasonHint": "Ta osoba zobaczy podany powód.",
+    "save": "Zapisz poprawkę",
+    "saved": "Poprawiono wpis: {{name}}."
+  },
+  "history": {
+    "action": "Poprawiono",
+    "actionFor": "Poprawiono: pokaż zmiany wpisu: {{name}}, {{start}}",
+    "title": "Poprawki: {{name}}",
+    "loading": "Wczytywanie poprawek…",
+    "by": "{{name}}, {{time}}",
+    "start": "Rozpoczęcie: {{from}} → {{to}}",
+    "end": "Zakończenie: {{from}} → {{to}}",
+    "reason": "Powód: {{reason}}",
+    "close": "Zamknij"
+  },
   "qr": {
     "action": "Drukuj kod QR",
     "title": "Kod QR obecności",

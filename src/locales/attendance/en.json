@@ -47,6 +47,30 @@
     "qrOut": "Clock-out by printed QR code",
     "removed": "Ended when removed from the workspace"
   },
+  "correct": {
+    "action": "Correct",
+    "actionFor": "Correct the shift of {{name}}, {{start}}",
+    "title": "Correct a shift: {{name}}",
+    "intro": "Times are in your time zone. The old times, your name and the reason are kept and shown with the shift.",
+    "start": "Start",
+    "end": "End",
+    "endRunning": "Leave empty if the person is still working.",
+    "reason": "Reason",
+    "reasonHint": "The person sees this reason.",
+    "save": "Save correction",
+    "saved": "Shift corrected: {{name}}."
+  },
+  "history": {
+    "action": "Corrected",
+    "actionFor": "Corrected: show changes to the shift of {{name}}, {{start}}",
+    "title": "Corrections: {{name}}",
+    "loading": "Loading corrections…",
+    "by": "{{name}}, {{time}}",
+    "start": "Start: {{from}} → {{to}}",
+    "end": "End: {{from}} → {{to}}",
+    "reason": "Reason: {{reason}}",
+    "close": "Close"
+  },
   "qr": {
     "action": "Print QR code",
     "title": "Attendance QR code",

@@ -104,6 +104,22 @@ export function shiftFixture(uid: string) {
   }
 }
 
+/** A correction, as correctAttendance writes it. */
+export function shiftChangeFixture() {
+  return {
+    changedBy: OWNER.uid,
+    changedByName: OWNER.uid,
+    reason: 'Forgot to clock out',
+    fromStartAt: PAST,
+    fromStartSource: 'app',
+    fromEndAt: null,
+    fromEndSource: null,
+    toStartAt: PAST,
+    toEndAt: PAST,
+    createdAt: PAST,
+  }
+}
+
 export function leaveRequestId(uid: string): string {
   return `leave-${uid}`
 }
@@ -236,6 +252,7 @@ export async function seedWorkspace(env: RulesTestEnvironment): Promise<void> {
       ...[OWNER, MEMBER, MANAGER, OTHER_MEMBER, REMOVED_MEMBER].flatMap((user): [string, object][] => [
         [`${ws}/leaveRequests/${leaveRequestId(user.uid)}`, leaveRequestFixture(user.uid)],
         [`${ws}/attendance/${shiftId(user.uid)}`, shiftFixture(user.uid)],
+        [`${ws}/attendance/${shiftId(user.uid)}/changes/change-1`, shiftChangeFixture()],
         [`${ws}/attendanceState/${user.uid}`, { shiftId: shiftId(user.uid) }],
         [`${ws}/leaveAllowances/${leaveAllowanceId(user.uid)}`, leaveAllowanceFixture(user.uid)],
       ]),
