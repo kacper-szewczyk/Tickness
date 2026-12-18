@@ -13,6 +13,7 @@ import { getDemoGuardResult } from './demo/config'
 import { resetDemoProject } from './demo/reset'
 import { DEMO_RESET_SCHEDULE, DEMO_RESET_TIME_ZONE } from './demo/schedule'
 import { autoStopRunningTimers } from './timers/autoStop'
+import { clockAttendance as runClockAttendance, closeShift, readOpenShift } from './attendance/clock'
 import { saveManualEntry } from './timeEntries/manualEntry'
 import {
   type ImportCatalog,
@@ -80,6 +81,7 @@ import {
   refreshInvoice as runRefreshInvoice,
   refreshInvoicedEntry,
 } from './invoicing/invoices'
+import { CLOCK_SOURCES, type ClockSource } from '../../shared/attendance'
 import { isCalendarDay, zonedRange } from '../../shared/zonedDates'
 import {
   type ApproverCandidate,
@@ -410,10 +412,11 @@ export const removeWorkspaceMember = onCall(FUNCTION_OPTIONS, async (request) =>
   const memberRef = workspaceRef.collection('members').doc(memberUid)
   const timerRef = workspaceRef.collection('activeTimers').doc(memberUid)
   await db.runTransaction(async (transaction) => {
-    const [owner, member, timer] = await Promise.all([
+    const [owner, member, timer, openShift] = await Promise.all([
       transaction.get(ownerRef),
       transaction.get(memberRef),
       transaction.get(timerRef),
+      readOpenShift(transaction, workspaceRef, memberUid),
     ])
     if (!owner.exists || owner.data()?.role !== 'owner' || owner.data()?.status === 'removed') {
       throw appError('permission-denied', 'ownerManagesMembers')
@@ -430,6 +433,7 @@ export const removeWorkspaceMember = onCall(FUNCTION_OPTIONS, async (request) =>
     }
     transaction.update(memberRef, { status: 'removed', removedAt: FieldValue.serverTimestamp() })
     if (timer.exists) transaction.delete(timerRef)
+    if (openShift) closeShift(transaction, openShift, { nowMs: Date.now(), source: 'removed', timeZone: null })
   })
   return { memberUid }
 })
@@ -1796,6 +1800,52 @@ export const previewFakturowniaInvoice = invoicingCallable(previewHandler)
 export const createFakturowniaInvoice = invoicingCallable(createHandler)
 export const correctFakturowniaInvoice = invoicingCallable(correctHandler)
 export const refreshFakturowniaInvoice = invoicingCallable(refreshHandler)
+
+// Attendance (clocking in and out) is optional. Unless ENABLE_ATTENDANCE is true these exports are undefined and the
+// CLI deploys nothing for them, as with the MCP server above. Each workspace's owner then turns it on in Settings.
+const ATTENDANCE_ENABLED = process.env.ENABLE_ATTENDANCE === 'true'
+
+function attendanceCallable<T>(handler: (request: CallableRequest<unknown>) => Promise<T>) {
+  return ATTENDANCE_ENABLED ? onCall(FUNCTION_OPTIONS, handler) : undefined
+}
+
+export const saveAttendanceSettings = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const workspaceRef = db.collection('workspaces').doc(getDocumentId(data, 'workspaceId'))
+  const enabled = getBoolean(data, 'enabled')
+  await db.runTransaction(async (transaction) => {
+    const caller = await readActiveMember(transaction, workspaceRef, user.uid)
+    if (caller?.role !== 'owner') throw appError('permission-denied', 'attendanceOwnerOnly')
+    transaction.update(workspaceRef, { attendanceEnabled: enabled, updatedAt: FieldValue.serverTimestamp() })
+  })
+  return { enabled }
+})
+
+/** Clocks the caller in or out. The time is the server's; the client says only which of the two it wants. */
+export const clockAttendance = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const workspaceId = getDocumentId(data, 'workspaceId')
+  const { direction, source } = data
+  if (direction !== 'in' && direction !== 'out') {
+    throw appError('invalid-argument', 'invalidField', { field: 'direction' })
+  }
+  if (!(CLOCK_SOURCES as readonly unknown[]).includes(source)) {
+    throw appError('invalid-argument', 'invalidField', { field: 'source' })
+  }
+  const timeZone = getTimeZone(data)
+  try {
+    return await runClockAttendance(
+      db,
+      { workspaceId, uid: user.uid, direction, source: source as ClockSource, timeZone },
+      new Date(),
+    )
+  } catch (error) {
+    if (isAbortedError(error)) throw appError('aborted', 'attendanceChangedConcurrently')
+    throw error
+  }
+})
 
 function mcpCallable<T>(handler: (request: CallableRequest<unknown>) => Promise<T>) {
   return MCP_ENABLED ? onCall(FUNCTION_OPTIONS, handler) : undefined

@@ -13,6 +13,7 @@ const OWNER: ViewAccess = {
   budgetsEnabled: true,
   timeOffEnabled: false,
   invoicingEnabled: false,
+  attendanceEnabled: false,
 }
 const MANAGER: ViewAccess = {
   isOwner: false,
@@ -20,6 +21,7 @@ const MANAGER: ViewAccess = {
   budgetsEnabled: true,
   timeOffEnabled: false,
   invoicingEnabled: false,
+  attendanceEnabled: false,
 }
 const MEMBER: ViewAccess = {
   isOwner: false,
@@ -27,6 +29,7 @@ const MEMBER: ViewAccess = {
   budgetsEnabled: true,
   timeOffEnabled: false,
   invoicingEnabled: false,
+  attendanceEnabled: false,
 }
 
 function openViews(access: ViewAccess): string[] {
@@ -42,8 +45,17 @@ describe('isWorkspaceView', () => {
 })
 
 describe('canOpenView with budgets on', () => {
-  it('opens every view to owners when time off and invoicing are on too', () => {
-    expect(openViews({ ...OWNER, timeOffEnabled: true, invoicingEnabled: true })).toEqual([...WORKSPACE_VIEWS])
+  it('opens attendance to everyone, only when it is on', () => {
+    for (const access of [OWNER, MANAGER, MEMBER]) {
+      expect(canOpenView('attendance', { ...access, attendanceEnabled: true })).toBe(true)
+      expect(canOpenView('attendance', access)).toBe(false)
+    }
+  })
+
+  it('opens every view to owners when time off, invoicing and attendance are on too', () => {
+    expect(openViews({ ...OWNER, timeOffEnabled: true, invoicingEnabled: true, attendanceEnabled: true })).toEqual([
+      ...WORKSPACE_VIEWS,
+    ])
   })
 
   it('opens budget management and the catalog but not members to managers', () => {

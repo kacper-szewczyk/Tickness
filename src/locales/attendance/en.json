@@ -1,0 +1,69 @@
+{
+  "clock": {
+    "region": "Attendance",
+    "in": "Clock in",
+    "out": "Clock out",
+    "saving": "Saving…",
+    "notIn": "You’re not clocked in.",
+    "since": "Clocked in since {{time}} · {{duration}}",
+    "doneIn": "Clocked in at {{time}}.",
+    "doneOut": "Clocked out at {{time}} after {{duration}}.",
+    "alreadyIn": "You were already clocked in since {{time}}.",
+    "alreadyOut": "You were already clocked out.",
+    "missed": "You didn’t clock out of the shift you started {{start}}. It has no end time, so it counts as 0 hours."
+  },
+  "screen": {
+    "loading": "Loading attendance…",
+    "problemTitle": "You can’t clock in here",
+    "notMember": "You’re signed in as {{email}}, which isn’t a member of this workspace. Sign in with another account, or ask the workspace owner for an invitation.",
+    "off": "Attendance is off in {{workspace}}. Ask the owner to turn it on in Settings.",
+    "signedInAs": "Signed in as {{email}}.",
+    "signOut": "Use another account",
+    "open": "Open Tickness"
+  },
+  "page": {
+    "kicker": "CLOCK IN AND OUT",
+    "title": "Attendance",
+    "introMember": "Your clock-in and clock-out times. They’re separate from your project timers.",
+    "introTeam": "When everyone clocked in and out. These times are separate from project timers.",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "person": "Person",
+    "everyone": "Everyone",
+    "total": "Week total",
+    "totals": "Week totals by person",
+    "missingCount_one": "{{count}} missing clock-out",
+    "missingCount_other": "{{count}} missing clock-outs",
+    "empty": "Nobody clocked in this week",
+    "emptyOwn": "You didn’t clock in this week",
+    "emptyHint": "Shifts appear here after someone clocks in at the top of the page or with the printed QR code.",
+    "range": "{{start}} – {{end}}",
+    "now": "now",
+    "noEnd": "no end time",
+    "open": "Clocked in",
+    "missing": "Missing clock-out",
+    "qrBoth": "Printed QR code",
+    "qrIn": "Clock-in by printed QR code",
+    "qrOut": "Clock-out by printed QR code",
+    "removed": "Ended when removed from the workspace"
+  },
+  "qr": {
+    "action": "Print QR code",
+    "title": "Attendance QR code",
+    "intro": "Print it and put it up by the entrance. Scanning it opens the clock-in screen for people signed in to this workspace.",
+    "caveat": "The code is a shortcut, not proof of being on site: it never changes, so it also works from a photo.",
+    "poster": "Scan to clock in or out",
+    "image": "QR code that opens {{url}}",
+    "print": "Print",
+    "close": "Close"
+  },
+  "settings": {
+    "kicker": "ATTENDANCE",
+    "title": "Clock in and out",
+    "intro": "Adds a Clock in button above every page and an Attendance page with everyone’s hours. Project timers keep working as they do now.",
+    "toggle": "Let people clock in and out",
+    "reload": "Other people see the change after they reload Tickness.",
+    "turnedOn": "Attendance is on.",
+    "turnedOff": "Attendance is off. Recorded hours are kept."
+  }
+}

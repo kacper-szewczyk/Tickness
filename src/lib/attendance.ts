@@ -1,0 +1,140 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  Timestamp,
+  where,
+  type QueryConstraint,
+  type Unsubscribe,
+} from 'firebase/firestore'
+import { type ClockOutSource, type ClockSource, shiftMillis, shiftStatus } from '../../shared/attendance'
+import { localDayBounds, localDayString, shiftDayString } from './dates'
+import { callFunction, db } from './firebase'
+
+/** One stretch between clocking in and out, with times in epoch milliseconds. */
+export type Shift = {
+  id: string
+  uid: string
+  userDisplayName: string
+  startMs: number
+  startSource: ClockSource
+  /** Null while the shift is running, and for good when the member forgot to clock out. */
+  endMs: number | null
+  endSource: ClockOutSource | null
+  missingClockOut: boolean
+}
+
+/** Follows when the member's running shift started, or null when they are not clocked in. */
+export function subscribeToOpenShift(
+  workspaceId: string,
+  uid: string,
+  onChange: (startMs: number | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'workspaces', workspaceId, 'attendanceState', uid),
+    (snapshot) => {
+      const startAt: unknown = snapshot.data()?.startAt
+      onChange(startAt instanceof Timestamp ? startAt.toMillis() : null)
+    },
+    onError,
+  )
+}
+
+/** Follows the shifts that start in the week from `weekStart`. Members must pass their own `uid`. */
+export function subscribeToWeekShifts(
+  workspaceId: string,
+  uid: string | null,
+  weekStart: string,
+  onChange: (shifts: Shift[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const [start] = localDayBounds(weekStart)
+  const [end] = localDayBounds(shiftDayString(weekStart, 7))
+  const filters: QueryConstraint[] = [
+    ...(uid === null ? [] : [where('uid', '==', uid)]),
+    where('startAt', '>=', Timestamp.fromDate(start)),
+    where('startAt', '<', Timestamp.fromDate(end)),
+    orderBy('startAt', 'desc'),
+  ]
+  return onSnapshot(
+    query(collection(db, 'workspaces', workspaceId, 'attendance'), ...filters),
+    (snapshot) =>
+      onChange(
+        snapshot.docs.map((item) => {
+          const data = item.data()
+          return {
+            id: item.id,
+            uid: data.uid as string,
+            userDisplayName: data.userDisplayName as string,
+            startMs: (data.startAt as Timestamp).toMillis(),
+            startSource: data.startSource as ClockSource,
+            endMs: data.endAt instanceof Timestamp ? data.endAt.toMillis() : null,
+            endSource: (data.endSource ?? null) as ClockOutSource | null,
+            missingClockOut: data.missingClockOut === true,
+          }
+        }),
+      ),
+    onError,
+  )
+}
+
+export type ClockDirection = 'in' | 'out'
+
+export type ClockResult = {
+  status: 'in' | 'out' | 'missed'
+  changed: boolean
+  startAt: number | null
+  endAt: number | null
+  missedStartAt: number | null
+}
+
+export async function clockAttendance(
+  workspaceId: string,
+  direction: ClockDirection,
+  source: ClockSource,
+): Promise<ClockResult> {
+  return callFunction<
+    { workspaceId: string; direction: ClockDirection; source: ClockSource; timezone: string },
+    ClockResult
+  >('clockAttendance', {
+    workspaceId,
+    direction,
+    source,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  })
+}
+
+/** Owner-only. */
+export async function saveAttendanceSettings(workspaceId: string, enabled: boolean): Promise<void> {
+  await callFunction<{ workspaceId: string; enabled: boolean }, unknown>('saveAttendanceSettings', {
+    workspaceId,
+    enabled,
+  })
+}
+
+export type PersonTotal = { uid: string; name: string; millis: number; missing: number }
+
+/** Each person's worked time and forgotten clock-outs, by name. */
+export function totalsByPerson(shifts: readonly Shift[], nowMs: number): PersonTotal[] {
+  const totals = new Map<string, PersonTotal>()
+  for (const shift of shifts) {
+    const total = totals.get(shift.uid) ?? { uid: shift.uid, name: shift.userDisplayName, millis: 0, missing: 0 }
+    total.millis += shiftMillis(shift, nowMs)
+    if (shiftStatus(shift, nowMs) === 'missing-clock-out') total.missing += 1
+    totals.set(shift.uid, total)
+  }
+  return [...totals.values()].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** Shifts grouped by the local day they started, keeping their order. */
+export function shiftsByDay(shifts: readonly Shift[]): [day: string, shifts: Shift[]][] {
+  const days = new Map<string, Shift[]>()
+  for (const shift of shifts) {
+    const day = localDayString(new Date(shift.startMs))
+    days.set(day, [...(days.get(day) ?? []), shift])
+  }
+  return [...days]
+}

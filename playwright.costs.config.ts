@@ -23,6 +23,7 @@ export default defineConfig({
       TICKNEST_COUNT_FIRESTORE: 'true',
       // Measure what a default deployment has: budgets on, time off and invoicing off.
       VITE_FEATURE_TIME_OFF_ENABLED: 'false',
+      VITE_FEATURE_ATTENDANCE_ENABLED: 'false',
       VITE_FEATURE_INVOICING_ENABLED: 'false',
     },
   },

@@ -85,6 +85,25 @@ export function budgetFixture(userId: string) {
   }
 }
 
+export function shiftId(uid: string): string {
+  return `shift-${uid}`
+}
+
+/** A running shift, as clockAttendance writes it. */
+export function shiftFixture(uid: string) {
+  return {
+    uid,
+    userDisplayName: uid,
+    startAt: Timestamp.fromDate(new Date('2026-03-02T08:00:00Z')),
+    startTimeZone: 'UTC',
+    startSource: 'app',
+    endAt: null,
+    endTimeZone: null,
+    endSource: null,
+    missingClockOut: false,
+  }
+}
+
 export function leaveRequestId(uid: string): string {
   return `leave-${uid}`
 }
@@ -216,6 +235,8 @@ export async function seedWorkspace(env: RulesTestEnvironment): Promise<void> {
       ],
       ...[OWNER, MEMBER, MANAGER, OTHER_MEMBER, REMOVED_MEMBER].flatMap((user): [string, object][] => [
         [`${ws}/leaveRequests/${leaveRequestId(user.uid)}`, leaveRequestFixture(user.uid)],
+        [`${ws}/attendance/${shiftId(user.uid)}`, shiftFixture(user.uid)],
+        [`${ws}/attendanceState/${user.uid}`, { shiftId: shiftId(user.uid) }],
         [`${ws}/leaveAllowances/${leaveAllowanceId(user.uid)}`, leaveAllowanceFixture(user.uid)],
       ]),
       [

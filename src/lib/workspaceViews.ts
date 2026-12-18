@@ -1,6 +1,7 @@
 /** The pages of a workspace, and which of them the signed-in user may open. */
 export type WorkspaceView =
   | 'timesheet'
+  | 'attendance'
   | 'dashboard'
   | 'reports'
   | 'my-budgets'
@@ -17,6 +18,7 @@ export type WorkspaceView =
 
 export const WORKSPACE_VIEWS: readonly WorkspaceView[] = [
   'timesheet',
+  'attendance',
   'dashboard',
   'reports',
   'my-budgets',
@@ -61,6 +63,8 @@ export type ViewAccess = {
   budgetsEnabled: boolean
   timeOffEnabled: boolean
   invoicingEnabled: boolean
+  /** The feature flag is on and the owner turned attendance on in this workspace. */
+  attendanceEnabled: boolean
 }
 
 export function isWorkspaceView(value: string): value is WorkspaceView {
@@ -71,6 +75,7 @@ export function canOpenView(view: WorkspaceView, access: ViewAccess): boolean {
   if (!access.budgetsEnabled && BUDGET_VIEWS.includes(view)) return false
   if (!access.timeOffEnabled && TIME_OFF_VIEWS.includes(view)) return false
   if (!access.invoicingEnabled && INVOICING_VIEWS.includes(view)) return false
+  if (!access.attendanceEnabled && view === 'attendance') return false
   if (!access.isOwner && OWNER_VIEWS.includes(view)) return false
   if (!access.seesAllEntries && MANAGER_VIEWS.includes(view)) return false
   return true

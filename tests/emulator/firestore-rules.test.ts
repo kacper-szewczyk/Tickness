@@ -8,6 +8,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -44,6 +45,8 @@ import {
   seedWorkspace,
   TASK_ID,
   WORKSPACE_ID,
+  shiftFixture,
+  shiftId,
 } from './setup'
 
 type Role = 'unauthenticated' | 'non-member' | 'member' | 'manager' | 'owner'
@@ -491,6 +494,52 @@ describe('Firestore rules matrix', () => {
     deleteDoc(doc(db, WS, 'leaveRequests', leaveRequestId(uid))),
   )
 
+  matrix(
+    'read own attendance and running shift (direct get and query on uid == auth.uid)',
+    MEMBERS,
+    async (subject) => {
+      const { db, uid } = subject
+      await getDoc(doc(db, WS, 'attendance', shiftId(uid)))
+      await getDoc(doc(db, WS, 'attendanceState', uid))
+      return getDocs(query(collection(db, WS, 'attendance'), where('uid', '==', uid), orderBy('startAt', 'desc')))
+    },
+  )
+
+  matrix("read another member's attendance (direct get)", ENTRY_READERS, (subject) => {
+    const other = subject.role === 'owner' ? MEMBER.uid : OTHER_MEMBER.uid
+    return getDoc(doc(subject.db, WS, 'attendance', shiftId(other)))
+  })
+
+  matrix('query attendance without a user constraint', ENTRY_READERS, ({ db }) =>
+    getDocs(query(collection(db, WS, 'attendance'), orderBy('startAt', 'desc'))),
+  )
+
+  matrix("read another member's running shift", DENY_ALL, (subject) =>
+    getDoc(doc(subject.db, WS, 'attendanceState', otherUserOf(subject).uid)),
+  )
+
+  matrix('list running shifts', DENY_ALL, ({ db }) => getDocs(collection(db, WS, 'attendanceState')))
+
+  matrix('create attendance from a web client', DENY_ALL, ({ db, uid }) =>
+    setDoc(doc(db, WS, 'attendance', 'shift-new'), shiftFixture(uid)),
+  )
+
+  matrix('change the times of own attendance from a web client', DENY_ALL, ({ db, uid }) =>
+    updateDoc(doc(db, WS, 'attendance', shiftId(uid)), { endAt: serverTimestamp() }),
+  )
+
+  matrix('delete own attendance from a web client', DENY_ALL, ({ db, uid }) =>
+    deleteDoc(doc(db, WS, 'attendance', shiftId(uid))),
+  )
+
+  matrix('write own running shift from a web client', DENY_ALL, ({ db, uid }) =>
+    setDoc(doc(db, WS, 'attendanceState', uid), { shiftId: 'shift-new' }),
+  )
+
+  matrix('turn attendance on or off from a web client', DENY_ALL, ({ db }) =>
+    updateDoc(doc(db, WS), { attendanceEnabled: true, updatedAt: serverTimestamp() }),
+  )
+
   matrix('query own memberships (members group, uid == auth.uid)', SIGNED_IN, ({ db, uid }) =>
     getDocs(query(collectionGroup(db, 'members'), where('uid', '==', uid))),
   )
@@ -886,6 +935,8 @@ describe('removed members', () => {
     await assertFails(getDoc(doc(db, WS, 'budgets', budgetId(REMOVED_MEMBER.uid))))
     await assertFails(getDoc(doc(db, WS, 'leaveRequests', leaveRequestId(REMOVED_MEMBER.uid))))
     await assertFails(getDoc(doc(db, WS, 'leaveAllowances', leaveAllowanceId(REMOVED_MEMBER.uid))))
+    await assertFails(getDoc(doc(db, WS, 'attendance', shiftId(REMOVED_MEMBER.uid))))
+    await assertFails(getDoc(doc(db, WS, 'attendanceState', REMOVED_MEMBER.uid)))
     await assertFails(getDocs(collection(db, WS, 'leaveTypes')))
     await assertFails(setDoc(doc(db, WS, 'calendarPreferences', REMOVED_MEMBER.uid), calendarPreferences()))
   })

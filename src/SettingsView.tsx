@@ -30,6 +30,9 @@ const ConnectedAppsPanel = lazy(() =>
 const InvoicingConnectionsCard = lazy(() =>
   import('./InvoicingConnectionsCard').then((module) => ({ default: module.InvoicingConnectionsCard })),
 )
+const AttendanceSettingsCard = lazy(() =>
+  import('./AttendanceSettingsCard').then((module) => ({ default: module.AttendanceSettingsCard })),
+)
 const LeaveTypesPanel = lazy(() => import('./LeaveTypesPanel').then((module) => ({ default: module.LeaveTypesPanel })))
 
 type Props = {
@@ -65,6 +68,7 @@ export function SettingsView({
   const seesAllEntries = canSeeAllEntries(workspace.role)
   const showInvoicing = isOwner && isFeatureEnabled('invoicing')
   const showLeaveTypes = isOwner && isFeatureEnabled('timeOff')
+  const showAttendance = isOwner && isFeatureEnabled('attendance')
   const showGoogleCalendar = isGoogleCalendarAvailable()
   const showConnectedApps = isFeatureEnabled('mcp')
   const sections = visibleSettingsSections({
@@ -117,6 +121,11 @@ export function SettingsView({
           <>
             <WorkspaceSummary user={user} workspace={workspace} workspaceCount={workspaceCount} />
             <WorkspaceSettingsPanel key={workspace.id} workspace={workspace} onSaved={onWorkspaceSaved} />
+            {showAttendance && (
+              <Suspense fallback={null}>
+                <AttendanceSettingsCard key={workspace.id} workspace={workspace} onSaved={onWorkspaceSaved} />
+              </Suspense>
+            )}
             {showLeaveTypes && (
               <Suspense fallback={null}>
                 <LeaveTypesPanel key={workspace.id} workspaceId={workspace.id} />

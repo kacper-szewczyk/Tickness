@@ -1,0 +1,71 @@
+{
+  "clock": {
+    "region": "Obecność",
+    "in": "Rozpocznij pracę",
+    "out": "Zakończ pracę",
+    "saving": "Zapisywanie…",
+    "notIn": "Nie masz rozpoczętej pracy.",
+    "since": "W pracy od {{time}} · {{duration}}",
+    "doneIn": "Rozpoczęcie pracy: {{time}}.",
+    "doneOut": "Zakończenie pracy: {{time}}, czas pracy: {{duration}}.",
+    "alreadyIn": "Praca jest już rozpoczęta od {{time}}.",
+    "alreadyOut": "Praca jest już zakończona.",
+    "missed": "Nie odnotowano zakończenia pracy rozpoczętej {{start}}. Bez godziny zakończenia liczy się jako 0 godzin."
+  },
+  "screen": {
+    "loading": "Wczytywanie obecności…",
+    "problemTitle": "Nie można tu odnotować pracy",
+    "notMember": "Konto {{email}} nie należy do tej przestrzeni roboczej. Zaloguj się na inne konto lub poproś właściciela o zaproszenie.",
+    "off": "Obecność jest wyłączona w przestrzeni {{workspace}}. Poproś właściciela o włączenie jej w ustawieniach.",
+    "signedInAs": "Zalogowano jako {{email}}.",
+    "signOut": "Użyj innego konta",
+    "open": "Otwórz Tickness"
+  },
+  "page": {
+    "kicker": "ROZPOCZĘCIE I ZAKOŃCZENIE PRACY",
+    "title": "Obecność",
+    "introMember": "Godziny rozpoczęcia i zakończenia Twojej pracy. Są niezależne od liczników czasu projektów.",
+    "introTeam": "Godziny rozpoczęcia i zakończenia pracy całego zespołu. Są niezależne od liczników czasu projektów.",
+    "previousWeek": "Poprzedni tydzień",
+    "nextWeek": "Następny tydzień",
+    "person": "Osoba",
+    "everyone": "Wszyscy",
+    "total": "Suma tygodnia",
+    "totals": "Suma tygodnia według osób",
+    "missingCount_one": "{{count}} brak zakończenia",
+    "missingCount_few": "{{count}} braki zakończenia",
+    "missingCount_many": "{{count}} braków zakończenia",
+    "missingCount_other": "{{count}} braku zakończenia",
+    "empty": "W tym tygodniu nikt nie rozpoczął pracy",
+    "emptyOwn": "W tym tygodniu nie rozpoczęto pracy",
+    "emptyHint": "Wpisy pojawią się tu po rozpoczęciu pracy u góry strony lub za pomocą wydrukowanego kodu QR.",
+    "range": "{{start}} – {{end}}",
+    "now": "teraz",
+    "noEnd": "brak godziny zakończenia",
+    "open": "W pracy",
+    "missing": "Brak zakończenia",
+    "qrBoth": "Wydrukowany kod QR",
+    "qrIn": "Rozpoczęcie z wydrukowanego kodu QR",
+    "qrOut": "Zakończenie z wydrukowanego kodu QR",
+    "removed": "Zakończono przy usunięciu z przestrzeni roboczej"
+  },
+  "qr": {
+    "action": "Drukuj kod QR",
+    "title": "Kod QR obecności",
+    "intro": "Wydrukuj kod i umieść go przy wejściu. Po zeskanowaniu członkowie przestrzeni roboczej zobaczą ekran rozpoczęcia pracy.",
+    "caveat": "Kod jest skrótem, a nie dowodem obecności na miejscu: nie zmienia się, więc działa też ze zdjęcia.",
+    "poster": "Zeskanuj, aby rozpocząć lub zakończyć pracę",
+    "image": "Kod QR, który otwiera {{url}}",
+    "print": "Drukuj",
+    "close": "Zamknij"
+  },
+  "settings": {
+    "kicker": "OBECNOŚĆ",
+    "title": "Rozpoczynanie i kończenie pracy",
+    "intro": "Dodaje przycisk rozpoczęcia pracy nad każdą stroną oraz stronę Obecność z godzinami całego zespołu. Liczniki czasu projektów działają bez zmian.",
+    "toggle": "Włącz rozpoczynanie i kończenie pracy",
+    "reload": "Inne osoby zobaczą zmianę po odświeżeniu Tickness.",
+    "turnedOn": "Obecność jest włączona.",
+    "turnedOff": "Obecność jest wyłączona. Zapisane godziny zostają zachowane."
+  }
+}
