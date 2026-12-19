@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.78.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.77.0...ticknest-v1.78.0) (2026-12-19)
+
+
+### Features
+
+* add attendance with clock in and out and a printed QR code ([#451](https://github.com/kacper-szewczyk/Ticknest/issues/451)) ([1cba042](https://github.com/kacper-szewczyk/Ticknest/commit/1cba0421831852c4dca4e02ea3df93befbe9f0cf))
+
 ## [1.77.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.76.0...ticknest-v1.77.0) (2026-12-15)
 
 
