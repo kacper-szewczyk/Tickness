@@ -99,6 +99,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "kioskPairings",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "mcpGrants",
       "fieldPath": "refreshExpiresAt",
       "ttl": true,

@@ -103,6 +103,13 @@
   "attendanceEndBeforeStart": "The end must be after the start.",
   "attendanceTooLong": "A shift can’t be longer than {{max}} hours.",
   "attendanceOverlap": "These times overlap another shift of the same person.",
+  "kioskManagersOnly": "Only owners and managers can manage kiosks and other people’s PINs.",
+  "kioskLimit": "A workspace can have at most {{max}} kiosks. Disconnect one first.",
+  "kioskNoFreePin": "Couldn’t find a free PIN. Try again.",
+  "kioskCodeInvalid": "This code is wrong or has expired. Check it, or ask for a new one.",
+  "kioskDisconnected": "This tablet was disconnected. Ask an owner or manager for a new code.",
+  "kioskWrongPin": "Wrong PIN. Try again.",
+  "kioskTooManyPins": "Too many wrong PINs on this tablet. Wait {{minutes}} min, or clock in on your phone.",
   "connectionRequestExpired": "This connection request has expired. Start connecting again from your AI app.",
   "connectedAppNotFound": "That connected app no longer exists."
 }

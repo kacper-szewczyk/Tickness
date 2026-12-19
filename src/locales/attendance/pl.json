@@ -38,7 +38,7 @@
     "missingCount_other": "{{count}} braku zakończenia",
     "empty": "W tym tygodniu nikt nie rozpoczął pracy",
     "emptyOwn": "W tym tygodniu nie rozpoczęto pracy",
-    "emptyHint": "Wpisy pojawią się tu po rozpoczęciu pracy u góry strony lub za pomocą wydrukowanego kodu QR.",
+    "emptyHint": "Wpisy pojawią się tu po rozpoczęciu pracy u góry strony, za pomocą wydrukowanego kodu QR lub na kiosku.",
     "range": "{{start}} – {{end}}",
     "now": "teraz",
     "noEnd": "brak godziny zakończenia",
@@ -47,6 +47,9 @@
     "qrBoth": "Wydrukowany kod QR",
     "qrIn": "Rozpoczęcie z wydrukowanego kodu QR",
     "qrOut": "Zakończenie z wydrukowanego kodu QR",
+    "kioskBoth": "Kiosk",
+    "kioskIn": "Rozpoczęcie na kiosku",
+    "kioskOut": "Zakończenie na kiosku",
     "removed": "Zakończono przy usunięciu z przestrzeni roboczej"
   },
   "correct": {
@@ -91,5 +94,54 @@
     "reload": "Inne osoby zobaczą zmianę po odświeżeniu Tickness.",
     "turnedOn": "Obecność jest włączona.",
     "turnedOff": "Obecność jest wyłączona. Zapisane godziny zostają zachowane."
+  },
+  "kiosks": {
+    "action": "Kiosk i PIN-y",
+    "title": "Kiosk i PIN-y",
+    "intro": "Kiosk to wspólny tablet przy wejściu. Każdy wpisuje na nim własny PIN, aby rozpocząć lub zakończyć pracę bez logowania. Kiosk nie pokazuje niczyich godzin ani listy pracowników.",
+    "tablets": "Tablety",
+    "empty": "Nie podłączono jeszcze żadnego tabletu.",
+    "name": "Nazwa tabletu",
+    "add": "Dodaj tablet",
+    "open": "Na tablecie otwórz {{url}} i wpisz ten kod:",
+    "codeExpires": "Kod działa jeden raz, do {{time}}.",
+    "waiting": "Oczekiwanie na tablet",
+    "expired": "Kod wygasł. Odłącz ten tablet i dodaj go ponownie.",
+    "unused": "Podłączony, jeszcze nieużywany",
+    "lastUsed": "Ostatnie użycie: {{time}}",
+    "remove": "Odłącz",
+    "removeFor": "Odłącz: {{name}}",
+    "confirmRemove": "Odłączyć tablet {{name}}? Nie będzie można z niego korzystać, dopóki nie dodasz go ponownie.",
+    "pins": "PIN-y",
+    "noPin": "Brak PIN-u",
+    "pinSet": "PIN ustawiony: {{date}}"
+  },
+  "pin": {
+    "action": "Mój PIN",
+    "ownTitle": "Mój PIN do kiosku",
+    "title": "PIN do kiosku: {{name}}",
+    "intro": "Tickness losuje sześciocyfrowy PIN do wspólnego tabletu. PIN jest pokazywany tylko raz i nie można go później odczytać.",
+    "replaces": "Obecny PIN przestanie działać.",
+    "create": "Utwórz PIN",
+    "replace": "Nowy PIN",
+    "once": "Przekaż teraz ten PIN tej osobie. Nie zostanie pokazany ponownie.",
+    "onceOwn": "Zapamiętaj ten PIN i nikomu go nie podawaj. Nie zostanie pokazany ponownie.",
+    "done": "Gotowe"
+  },
+  "kiosk": {
+    "signedIn": "W tej przeglądarce zalogowano konto {{email}}. Wyloguj się, aby osoby przy tablecie nie mogły go otworzyć.",
+    "signOut": "Wyloguj się",
+    "pairTitle": "Podłącz ten tablet",
+    "pairIntro": "Właściciel lub menedżer znajdzie kod w Tickness: Obecność → Kiosk i PIN-y.",
+    "code": "Kod",
+    "pair": "Podłącz",
+    "enterPin": "Wpisz swój PIN",
+    "entered": "Wpisane cyfry: {{count}} z {{total}}",
+    "checking": "Sprawdzanie PIN-u…",
+    "keypad": "Klawiatura",
+    "erase": "Usuń ostatnią cyfrę",
+    "hello": "Dzień dobry, {{name}}",
+    "notMe": "To nie ja",
+    "next": "Gotowe"
   }
 }

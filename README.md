@@ -33,7 +33,7 @@ New here? The **[landing page](https://ticknest-landing.vercel.app/?utm_source=g
 - **Reports** grouped by day, client, project, task or user, with detailed entries on demand and export to **CSV** or **PDF** (generated in the browser).
 - **Teams**: invite people by link, and give them the Owner, Manager or Member role. Managers see everyone's entries and reports; members see their own.
 - **Budgets** (optional) for projects and people, with progress for members and a team overview for managers.
-- **Attendance** (optional): clock in and out from any page or by scanning a printed QR code, separately from project timers, with everyone's hours by week for owners and managers, who can correct a shift with a recorded reason.
+- **Attendance** (optional): clock in and out from any page, by scanning a printed QR code, or with a PIN on a shared tablet, separately from project timers, with everyone's hours by week for owners and managers, who can correct a shift with a recorded reason.
 - **Workspaces** with their own name and week start, and a setup wizard for the first client, project and task.
 - **AI agents** (optional): connect Claude, ChatGPT, Claude Code or Cursor through the built-in MCP server to ask about your hours, log time and run the timer in plain words. See [Connect an AI agent](#connect-an-ai-agent).
 - **Import from Clockify**: bring your history over from a Clockify Detailed report CSV, with a preview of who gets which entries and what will be created.

@@ -13,14 +13,27 @@ export const MAX_START_MOVE_MS = 24 * 60 * 60 * 1000
 /** The longest reason for a correction. */
 export const MAX_REASON_LENGTH = 500
 
-/** How a member clocked in or out. */
-export type ClockSource = 'app' | 'printed-qr'
+/** A kiosk PIN is this many digits, generated so that no two members of a workspace share one. */
+export const PIN_LENGTH = 6
+
+/** The code that connects a tablet. Without characters that look alike: 0 and O, 1, I and L. */
+export const PAIRING_CODE_LENGTH = 8
+export const PAIRING_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+export const PAIRING_CODE_TTL_MS = 15 * 60 * 1000
+
+export const MAX_KIOSKS = 20
+export const MAX_KIOSK_NAME_LENGTH = 60
+
+/** How a signed-in member clocked in or out, as their browser reports it. */
+export type BrowserClockSource = 'app' | 'printed-qr'
+/** How a member clocked in or out. `kiosk` is set by the server, after it checked the tablet and the PIN. */
+export type ClockSource = BrowserClockSource | 'kiosk'
 /** Where a shift's start came from. `correction` is a time set by an owner or manager. */
 export type ShiftStartSource = ClockSource | 'correction'
 /** Where a shift's end came from. `removed` ends the shift of someone removed from the workspace. */
 export type ShiftEndSource = ShiftStartSource | 'removed'
 
-export const CLOCK_SOURCES: readonly ClockSource[] = ['app', 'printed-qr']
+export const BROWSER_CLOCK_SOURCES: readonly BrowserClockSource[] = ['app', 'printed-qr']
 
 /** Whether a shift that started at `startMs` and has no end is too old to still be running. */
 export function isClockOutOverdue(startMs: number, nowMs: number): boolean {

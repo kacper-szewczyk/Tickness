@@ -36,7 +36,7 @@
     "missingCount_other": "{{count}} missing clock-outs",
     "empty": "Nobody clocked in this week",
     "emptyOwn": "You didn’t clock in this week",
-    "emptyHint": "Shifts appear here after someone clocks in at the top of the page or with the printed QR code.",
+    "emptyHint": "Shifts appear here after someone clocks in at the top of the page, with the printed QR code or on a kiosk.",
     "range": "{{start}} – {{end}}",
     "now": "now",
     "noEnd": "no end time",
@@ -45,6 +45,9 @@
     "qrBoth": "Printed QR code",
     "qrIn": "Clock-in by printed QR code",
     "qrOut": "Clock-out by printed QR code",
+    "kioskBoth": "Kiosk",
+    "kioskIn": "Clock-in on a kiosk",
+    "kioskOut": "Clock-out on a kiosk",
     "removed": "Ended when removed from the workspace"
   },
   "correct": {
@@ -89,5 +92,54 @@
     "reload": "Other people see the change after they reload Tickness.",
     "turnedOn": "Attendance is on.",
     "turnedOff": "Attendance is off. Recorded hours are kept."
+  },
+  "kiosks": {
+    "action": "Kiosk and PINs",
+    "title": "Kiosk and PINs",
+    "intro": "A kiosk is a shared tablet at the entrance. People type their own PIN on it to clock in or out, without signing in. It can’t show anyone’s hours or a list of staff.",
+    "tablets": "Tablets",
+    "empty": "No tablet is connected yet.",
+    "name": "Tablet name",
+    "add": "Add tablet",
+    "open": "On the tablet, open {{url}} and type this code:",
+    "codeExpires": "The code works once, until {{time}}.",
+    "waiting": "Waiting for the tablet",
+    "expired": "The code expired. Disconnect this tablet and add it again.",
+    "unused": "Connected, not used yet",
+    "lastUsed": "Last used {{time}}",
+    "remove": "Disconnect",
+    "removeFor": "Disconnect {{name}}",
+    "confirmRemove": "Disconnect {{name}}? People can’t clock in on that tablet until you add it again.",
+    "pins": "PINs",
+    "noPin": "No PIN",
+    "pinSet": "PIN set {{date}}"
+  },
+  "pin": {
+    "action": "My PIN",
+    "ownTitle": "My kiosk PIN",
+    "title": "Kiosk PIN: {{name}}",
+    "intro": "Tickness picks a six-digit PIN for clocking in on a shared tablet. It is shown once and can’t be looked up later.",
+    "replaces": "The current PIN stops working.",
+    "create": "Create PIN",
+    "replace": "New PIN",
+    "once": "Give this PIN to the person now. It won’t be shown again.",
+    "onceOwn": "Remember this PIN and don’t share it. It won’t be shown again.",
+    "done": "Done"
+  },
+  "kiosk": {
+    "signedIn": "This browser is signed in as {{email}}. Sign out, so that people at the tablet can’t open that account.",
+    "signOut": "Sign out",
+    "pairTitle": "Connect this tablet",
+    "pairIntro": "An owner or manager gets a code in Tickness, under Attendance → Kiosk and PINs.",
+    "code": "Code",
+    "pair": "Connect",
+    "enterPin": "Enter your PIN",
+    "entered": "{{count}} of {{total}} digits entered",
+    "checking": "Checking the PIN…",
+    "keypad": "Keypad",
+    "erase": "Delete the last digit",
+    "hello": "Hello, {{name}}",
+    "notMe": "That’s not me",
+    "next": "Done"
   }
 }

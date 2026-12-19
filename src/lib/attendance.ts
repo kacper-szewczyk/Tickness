@@ -11,7 +11,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore'
 import {
-  type ClockSource,
+  type BrowserClockSource,
   shiftMillis,
   type ShiftEndSource,
   type ShiftStartSource,
@@ -104,10 +104,10 @@ export type ClockResult = {
 export async function clockAttendance(
   workspaceId: string,
   direction: ClockDirection,
-  source: ClockSource,
+  source: BrowserClockSource,
 ): Promise<ClockResult> {
   return callFunction<
-    { workspaceId: string; direction: ClockDirection; source: ClockSource; timezone: string },
+    { workspaceId: string; direction: ClockDirection; source: BrowserClockSource; timezone: string },
     ClockResult
   >('clockAttendance', {
     workspaceId,

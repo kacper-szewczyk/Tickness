@@ -1,5 +1,15 @@
 import { expectNoAxeViolations } from './axe'
-import { expect, navItem, navigateTo, openSettingsSection, reseedEmulators, signInAs, signOut, test } from './fixtures'
+import {
+  demoAccount,
+  expect,
+  navItem,
+  navigateTo,
+  openSettingsSection,
+  reseedEmulators,
+  signInAs,
+  signOut,
+  test,
+} from './fixtures'
 
 test.beforeAll(reseedEmulators)
 
@@ -100,4 +110,72 @@ test('a QR code of another workspace explains the problem', async ({ page }) => 
   await page.goto('/?clock=not-my-workspace')
   await expect(page.getByTestId('clock-screen-problem')).toBeVisible()
   await expect(page.getByTestId('clock-in')).toHaveCount(0)
+})
+
+test('a tablet is connected with a code, and a member clocks in on it with a PIN', async ({
+  page,
+  browser,
+  consoleErrors,
+}) => {
+  test.setTimeout(120_000)
+  let pin = ''
+  // The tablet: a browser of its own, where nobody signs in.
+  const tabletContext = await browser.newContext()
+  const tablet = await tabletContext.newPage()
+
+  await test.step('the owner adds a tablet and creates a PIN for the member', async () => {
+    await signInAs(page, 'owner')
+    await openSettingsSection(page, 'workspace')
+    const enabled = page.getByTestId('attendance-enabled')
+    if (!(await enabled.isChecked())) {
+      await enabled.click()
+      await expect(page.getByTestId('attendance-settings-notice')).toBeVisible()
+    }
+    await navigateTo(page, 'attendance')
+    await page.getByTestId('attendance-kiosks').click()
+    await page.getByTestId('attendance-kiosk-name').fill('Entrance')
+    await page.getByTestId('attendance-kiosk-add').click()
+    const code = await page.getByTestId('attendance-kiosk-code').innerText()
+    await expectNoAxeViolations(page, 'kiosk and PINs')
+
+    await tablet.goto('/?kiosk')
+    await expectNoAxeViolations(tablet, 'kiosk pairing')
+    await tablet.getByTestId('kiosk-code').fill(code)
+    await tablet.getByTestId('kiosk-pair').click()
+    await expect(tablet.getByTestId('kiosk-digits')).toBeVisible()
+    // The code has done its job, so it goes away.
+    await expect(page.getByTestId('attendance-kiosk-pairing')).toHaveCount(0)
+
+    const row = page.getByTestId('attendance-pin-row').filter({ hasText: demoAccount('member').displayName })
+    await row.getByTestId('attendance-pin-set').click()
+    await page.getByTestId('attendance-pin-create').click()
+    pin = await page.getByTestId('attendance-pin').innerText()
+    expect(pin).toMatch(/^\d{6}$/)
+    await expectNoAxeViolations(page, 'new PIN')
+    await page.getByTestId('attendance-pin-close').click()
+  })
+
+  await test.step('the member clocks in on the tablet', async () => {
+    await tablet.reload()
+    await expectNoAxeViolations(tablet, 'kiosk keypad')
+    for (const digit of pin) await tablet.getByTestId(`kiosk-key-${digit}`).click()
+    await expect(tablet.getByTestId('kiosk-confirm')).toContainText(demoAccount('member').displayName)
+    await expectNoAxeViolations(tablet, 'kiosk confirmation')
+    await tablet.getByTestId('kiosk-clock-in').click()
+    await expect(tablet.getByTestId('kiosk-notice')).toBeVisible()
+    await expectNoAxeViolations(tablet, 'kiosk result')
+    await tablet.getByTestId('kiosk-next').click()
+    await expect(tablet.getByTestId('kiosk-digits')).toBeVisible()
+  })
+
+  await test.step('a disconnected tablet asks for a new code', async () => {
+    page.once('dialog', (dialog) => void dialog.accept())
+    await page.getByTestId('attendance-kiosk-remove').click()
+    await expect(page.getByTestId('attendance-kiosk')).toHaveCount(0)
+    for (const digit of pin) await tablet.getByTestId(`kiosk-key-${digit}`).click()
+    await expect(tablet.getByTestId('kiosk-code')).toBeVisible()
+  })
+
+  await tabletContext.close()
+  expect(consoleErrors).toEqual([])
 })

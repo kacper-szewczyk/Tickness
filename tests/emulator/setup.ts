@@ -254,8 +254,13 @@ export async function seedWorkspace(env: RulesTestEnvironment): Promise<void> {
         [`${ws}/attendance/${shiftId(user.uid)}`, shiftFixture(user.uid)],
         [`${ws}/attendance/${shiftId(user.uid)}/changes/change-1`, shiftChangeFixture()],
         [`${ws}/attendanceState/${user.uid}`, { shiftId: shiftId(user.uid) }],
+        [`${ws}/attendancePins/${user.uid}`, { uid: user.uid, setBy: OWNER.uid, setByName: OWNER.uid, setAt: PAST }],
+        [`${ws}/attendanceSecrets/member-${user.uid}`, { pinHash: '0'.repeat(64) }],
         [`${ws}/leaveAllowances/${leaveAllowanceId(user.uid)}`, leaveAllowanceFixture(user.uid)],
       ]),
+      [`${ws}/kiosks/kiosk-1`, { name: 'Entrance', pairedAt: PAST, lastUsedAt: null }],
+      [`${ws}/attendanceSecrets/kiosk-kiosk-1`, { tokenHash: '0'.repeat(64) }],
+      ['kioskPairings/code-1', { workspaceId: WORKSPACE_ID, kioskId: 'kiosk-1', expiresAt: PAST }],
       [
         `${ws}/invitations/${INVITATION_ID}`,
         {

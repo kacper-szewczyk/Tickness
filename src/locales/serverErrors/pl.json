@@ -103,6 +103,13 @@
   "attendanceEndBeforeStart": "Zakończenie musi być późniejsze niż rozpoczęcie.",
   "attendanceTooLong": "Praca nie może trwać dłużej niż {{max}} godz.",
   "attendanceOverlap": "Te godziny nakładają się na inny wpis tej samej osoby.",
+  "kioskManagersOnly": "Tylko właściciele i menedżerowie mogą zarządzać kioskami i PIN-ami innych osób.",
+  "kioskLimit": "Obszar roboczy może mieć najwyżej {{max}} kiosków. Najpierw odłącz jeden z nich.",
+  "kioskNoFreePin": "Nie udało się znaleźć wolnego PIN-u. Spróbuj ponownie.",
+  "kioskCodeInvalid": "Ten kod jest błędny albo wygasł. Sprawdź go lub poproś o nowy.",
+  "kioskDisconnected": "Ten tablet został odłączony. Poproś właściciela lub menedżera o nowy kod.",
+  "kioskWrongPin": "Błędny PIN. Spróbuj ponownie.",
+  "kioskTooManyPins": "Zbyt wiele błędnych PIN-ów na tym tablecie. Odczekaj {{minutes}} min albo użyj telefonu.",
   "connectionRequestExpired": "To żądanie połączenia wygasło. Połącz się ponownie z poziomu aplikacji AI.",
   "connectedAppNotFound": "Ta połączona aplikacja już nie istnieje."
 }

@@ -8,6 +8,7 @@ import {
 } from 'firebase-admin/firestore'
 import { type ClockSource, isClockOutOverdue, type ShiftEndSource } from '../../../shared/attendance'
 import { appError } from '../errors'
+import { nameOf } from './pins'
 
 export type ClockDirection = 'in' | 'out'
 
@@ -112,15 +113,12 @@ export async function clockAttendance(db: Firestore, input: ClockInput, now: Dat
       return { status: 'in', changed: false, startAt: open.startMs, endAt: null, missedStartAt: null }
     }
 
-    const name = [memberData.displayName, memberData.email].find(
-      (value): value is string => typeof value === 'string' && value.trim() !== '',
-    )
     const shiftRef = workspaceRef.collection('attendance').doc()
     const startAt = Timestamp.fromMillis(nowMs)
     if (open) closeShift(transaction, open, { nowMs, source: input.source, timeZone: input.timeZone })
     transaction.create(shiftRef, {
       uid: input.uid,
-      userDisplayName: (name ?? input.uid).trim().slice(0, 80),
+      userDisplayName: nameOf(memberData, input.uid),
       startAt,
       startTimeZone: input.timeZone,
       startSource: input.source,

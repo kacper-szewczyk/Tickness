@@ -280,6 +280,16 @@ With attendance on, people clock in and out, and owners and managers see everyon
 
 **Print QR code** on the Attendance page prints a code to put up by the entrance. Scanning it opens a clock-in screen; people sign in with their own account and tap the button themselves. The code is a shortcut, not proof of being on site: it never changes, so it also works from a photo. Each shift notes whether the printed code was used, but that comes from the browser, so treat it as information rather than evidence.
 
+**Kiosk and PINs** on the Attendance page connects a shared tablet, where people clock in and out with a PIN instead of signing in:
+
+1. As an owner or manager, name the tablet and choose **Add tablet**. You get a code that works once, for 15 minutes.
+2. On the tablet, open your app's address followed by `/?kiosk`, in a browser where nobody is signed in to Tickness, and type the code. Keep that address as the bookmark or start page: an installed Tickness app opens the sign-in screen instead.
+3. Create a PIN for each person in the same dialog and hand it out. Anyone can also get a new one for themselves with **My PIN**. Tickness picks the six digits and shows them once.
+
+Use the tablet's own kiosk or guided-access mode to keep people in that page and the screen awake. The tablet needs an internet connection to clock anyone in.
+
+The tablet is signed in as nobody and cannot read any data. It holds a random key that can only send PINs, and it learns a person's name and whether they are clocked in only from their PIN. **Disconnect** makes the key useless at once, for example when a tablet is lost. Each tablet accepts 10 wrong PINs, then one more every 10 minutes; until then it refuses correct PINs too, and people can clock in on their phone. PINs and keys are stored only as hashes that no client can read. A six-digit PIN is still short, so someone with a copy of the whole database could work PINs out; replace them all if that happens. A PIN shows who typed it, not who stood there: people can share theirs.
+
 Times are the server's. A shift still open after 16 hours counts as a missing clock-out: it has no end time and adds no hours. Breaks are made by clocking out and in again. Owners and managers fix wrong or missing times with **Correct** next to a shift. It asks for a reason, and **Corrected** then shows the old times, the new ones, who changed them and why, to the member as well. Shifts nobody clocked in to cannot be added. Turning attendance off in a workspace keeps the recorded shifts, and anyone still clocked in can clock out.
 
 ### Google Calendar suggestions (optional)

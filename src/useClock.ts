@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
-import { type ClockSource, isClockOutOverdue } from '../shared/attendance'
-import { useAppLanguage, useTranslation } from './i18n'
+import { type BrowserClockSource, isClockOutOverdue } from '../shared/attendance'
+import { useTranslation } from './i18n'
 import { ATTENDANCE_NAMESPACE } from './i18n/attendanceNamespace'
 import { type ClockDirection, type ClockResult, clockAttendance, subscribeToOpenShift } from './lib/attendance'
 import { readableError } from './lib/errors'
-import { useAttendanceFormat } from './useAttendanceFormat'
+import { missedStartOf, useClockMessages } from './useClockMessages'
 
 /** The member's clock: whether they are clocked in, and clocking in or out from `source`. */
-export function useClock(workspaceId: string, userId: string, source: ClockSource) {
+export function useClock(workspaceId: string, userId: string, source: BrowserClockSource) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
-  const language = useAppLanguage()
-  const { time, duration } = useAttendanceFormat()
+  const messages = useClockMessages()
   // undefined until the first read finishes.
   const [startMs, setStartMs] = useState<number | null | undefined>()
   const [now, setNow] = useState(() => Date.now())
@@ -37,15 +36,6 @@ export function useClock(workspaceId: string, userId: string, source: ClockSourc
     return () => window.clearInterval(interval)
   }, [])
 
-  const dateTime = (ms: number) =>
-    new Intl.DateTimeFormat(language, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(ms)
-  const missedText = (ms: number) => t('clock.missed', { start: dateTime(ms) })
   const isForgotten = typeof startMs === 'number' && isClockOutOverdue(startMs, now)
   const openSince = typeof startMs === 'number' && !isForgotten ? startMs : null
 
@@ -67,28 +57,17 @@ export function useClock(workspaceId: string, userId: string, source: ClockSourc
     }
   }
 
-  function noticeFor({ status, changed, startAt, endAt }: ClockResult): string {
-    if (status === 'in' && startAt !== null)
-      return t(changed ? 'clock.doneIn' : 'clock.alreadyIn', { time: time(startAt) })
-    if (status === 'out' && startAt !== null && endAt !== null)
-      return t('clock.doneOut', { time: time(endAt), duration: duration(endAt - startAt) })
-    return status === 'out' ? t('clock.alreadyOut') : ''
-  }
-
   // A forgotten clock-out, seen before clocking in again or reported by the request that closed it.
-  const missedStart = isForgotten ? startMs : result?.status === 'missed' ? result.startAt : result?.missedStartAt
+  const missedStart = isForgotten ? startMs : missedStartOf(result)
   return {
     isLoaded: startMs !== undefined,
     openSince,
     isClockedIn: openSince !== null,
-    statusText:
-      openSince === null
-        ? t('clock.notIn')
-        : t('clock.since', { time: time(openSince), duration: duration(Math.max(0, now - openSince)) }),
+    statusText: openSince === null ? t('clock.notIn') : messages.since(openSince, now),
     pending,
     error,
-    notice: result ? noticeFor(result) : '',
-    warning: missedStart == null ? '' : missedText(missedStart),
+    notice: result ? messages.done(result) : '',
+    warning: missedStart === null ? '' : messages.missed(missedStart),
     clock,
   }
 }

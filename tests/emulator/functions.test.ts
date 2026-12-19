@@ -1314,5 +1314,45 @@ describe('attendance', () => {
 
   it('requires a signed-in user', async () => {
     await expectCallError(anonymousCall('clockAttendance', clockInput('any', 'in')), 'unauthenticated')
+    await expectCallError(anonymousCall('setAttendancePin', { workspaceId: 'any', memberUid: 'x' }), 'unauthenticated')
+    await expectCallError(anonymousCall('createKiosk', { workspaceId: 'any', name: 'Entrance' }), 'unauthenticated')
+    await expectCallError(anonymousCall('removeKiosk', { workspaceId: 'any', kioskId: 'x' }), 'unauthenticated')
+  })
+
+  it('lets a member clock in on a kiosk that is signed in as nobody, and out on their phone, as one shift', async () => {
+    const owner = await createUser('owner', 'owner@example.com')
+    const member = await createUser('member', 'member@example.com')
+    const workspaceId = await createWorkspaceAs(owner)
+    await inviteAndAccept(owner, workspaceId, member)
+    await owner.call('saveAttendanceSettings', { workspaceId, enabled: true })
+
+    await expectCallError(member.call('createKiosk', { workspaceId, name: 'Entrance' }), 'permission-denied')
+    const created = (await owner.call('createKiosk', { workspaceId, name: 'Entrance' })) as {
+      kioskId: string
+      code: string
+    }
+    const { pin } = (await member.call('setAttendancePin', { workspaceId, memberUid: member.uid })) as { pin: string }
+    expect(pin).toMatch(/^\d{6}$/)
+    const { token } = (await anonymousCall('pairKiosk', { code: created.code })).data as { token: string }
+
+    const found = (await anonymousCall('identifyOnKiosk', { token, pin })).data
+    expect(found).toMatchObject({ startAt: null, missedStartAt: null })
+    await anonymousCall('clockOnKiosk', { token, pin, direction: 'in', timezone: 'UTC' })
+    await member.call('clockAttendance', clockInput(workspaceId, 'out'))
+    const shifts = (await adminDb.collection(`workspaces/${workspaceId}/attendance`).get()).docs
+    expect(shifts).toHaveLength(1)
+    expect(shifts[0]!.data()).toMatchObject({ uid: member.uid, startSource: 'kiosk', endSource: 'app' })
+
+    for (const bad of ['12345', '12345a', ''])
+      await expectCallError(anonymousCall('identifyOnKiosk', { token, pin: bad }), 'invalid-argument')
+
+    // Removing the member removes the PIN, and disconnecting the tablet makes its key useless.
+    await owner.call('removeWorkspaceMember', { workspaceId, memberUid: member.uid })
+    await expectCallError(anonymousCall('identifyOnKiosk', { token, pin }), 'not-found')
+    const secrets = await adminDb.collection(`workspaces/${workspaceId}/attendanceSecrets`).get()
+    expect(secrets.docs.map((item) => item.id).sort()).toEqual([`kiosk-${created.kioskId}`, 'pinKey'])
+    await expectCallError(member.call('removeKiosk', { workspaceId, kioskId: created.kioskId }), 'permission-denied')
+    await owner.call('removeKiosk', { workspaceId, kioskId: created.kioskId })
+    await expectCallError(anonymousCall('identifyOnKiosk', { token, pin }), 'permission-denied')
   })
 })
