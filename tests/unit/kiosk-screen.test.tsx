@@ -7,8 +7,14 @@ import { KioskScreen } from '../../src/KioskScreen'
 import { PALETTES } from '../../src/palettes'
 import { createAppTheme } from '../../src/theme'
 
-const mocks = vi.hoisted(() => ({ callFunction: vi.fn(), signOut: vi.fn() }))
-vi.mock('../../src/lib/firebase', () => ({ auth: {}, db: {}, callFunction: mocks.callFunction }))
+const mocks = vi.hoisted(() => ({ callFunction: vi.fn(), syncKiosk: vi.fn(), signOut: vi.fn() }))
+vi.mock('../../src/lib/firebase', () => ({
+  auth: {},
+  db: {},
+  // The tablet also asks for the time by itself, for its QR codes.
+  callFunction: (name: string, data: unknown) =>
+    name === 'syncKiosk' ? mocks.syncKiosk(data) : mocks.callFunction(name, data),
+}))
 vi.mock('firebase/auth', () => ({ signOut: mocks.signOut }))
 
 const DEVICE = { token: 'ws.k1.secret', kioskName: 'Entrance', workspaceName: 'Studio' }
@@ -39,6 +45,7 @@ const filledDigits = () => screen.getByTestId('kiosk-digits').getAttribute('aria
 beforeEach(() => {
   vi.useFakeTimers()
   mocks.callFunction.mockReset()
+  mocks.syncKiosk.mockReset().mockImplementation(async () => ({ now: Date.now() }))
   window.localStorage.setItem('ticknest:kiosk', JSON.stringify(DEVICE))
 })
 afterEach(() => {
@@ -121,6 +128,40 @@ describe('KioskScreen', () => {
     expect(screen.getByTestId('kiosk-code')).toBeTruthy()
     expect(screen.getByTestId('message-error')).toBeTruthy()
     expect(window.localStorage.getItem('ticknest:kiosk')).toBeNull()
+  })
+
+  it('shows a QR code by the server’s clock, and a new one every 30 seconds', async () => {
+    // This tablet is ten minutes behind.
+    const ahead = 10 * 60_000
+    vi.setSystemTime(START)
+    mocks.syncKiosk.mockImplementation(async () => ({ now: Date.now() + ahead }))
+    renderKiosk()
+    const step = () => {
+      const url = new URL(screen.getByTestId('kiosk-qr').getAttribute('data-url')!)
+      expect(url.searchParams.get('clock')).toBe('ws')
+      return Number(url.searchParams.get('kiosk-code')!.split('.')[1])
+    }
+    // Signing runs outside the fake timers.
+    await vi.waitFor(() => screen.getByTestId('kiosk-qr'))
+    expect(step()).toBe((START + ahead) / 30_000)
+    act(() => vi.advanceTimersByTime(30_000))
+    await vi.waitFor(() => expect(step()).toBe((START + ahead) / 30_000 + 1))
+  })
+
+  it('shows no QR code until the server has answered, and PINs still work', async () => {
+    mocks.syncKiosk.mockRejectedValue(new Error('offline'))
+    mocks.callFunction.mockResolvedValueOnce({ name: 'Ada', startAt: null, missedStartAt: null })
+    renderKiosk()
+    await typeKeys('123456')
+    expect(screen.getByTestId('kiosk-confirm')).toBeTruthy()
+    expect(screen.queryByTestId('kiosk-qr')).toBeNull()
+  })
+
+  it('asks for a new code when it was disconnected before anyone typed a PIN', async () => {
+    mocks.syncKiosk.mockRejectedValue(failure('kioskDisconnected'))
+    renderKiosk()
+    await act(async () => {})
+    expect(screen.getByTestId('kiosk-code')).toBeTruthy()
   })
 
   it('warns when someone’s account is open in the same browser', async () => {

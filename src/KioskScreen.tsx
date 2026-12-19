@@ -22,6 +22,7 @@ import {
   pairKiosk,
   saveKioskDevice,
 } from './lib/kiosk'
+import { KioskQr } from './KioskQr'
 import { LanguageMenu } from './LanguageMenu'
 import { FormMessage, SectionCard } from './ui'
 import { missedStartOf, useClockMessages } from './useClockMessages'
@@ -32,7 +33,7 @@ const RESULT_MS = 8_000
 
 /**
  * The shared tablet at the entrance, opened at `/?kiosk`. It is signed in as nobody: after pairing it holds a key that
- * can only send PINs, and it learns a person's name only from their own PIN.
+ * can only send PINs and sign the QR codes it shows, and it learns a person's name only from their own PIN.
  */
 export function KioskScreen({ user }: { user: User | null }) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
@@ -51,11 +52,13 @@ export function KioskScreen({ user }: { user: User | null }) {
     setDevice(null)
   }
 
+  // The QR code goes beside the keypad on a wide screen, and below it on a tall one, where both fit on an iPad.
+  const width = device ? { xs: 480, md: 840 } : 480
   return (
-    <Box component="main" data-testid="kiosk" sx={{ minHeight: '100vh', px: 2, py: { xs: 2, sm: 5 } }}>
+    <Box component="main" data-testid="kiosk" sx={{ minHeight: '100vh', px: 2, py: { xs: 2, sm: 2.5 } }}>
       <Stack
         direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', maxWidth: 480, mx: 'auto', mb: 2 }}
+        sx={{ alignItems: 'center', justifyContent: 'space-between', maxWidth: width, mx: 'auto', mb: 2 }}
       >
         <Brand />
         <LanguageMenu />
@@ -64,7 +67,7 @@ export function KioskScreen({ user }: { user: User | null }) {
         <Alert
           severity="warning"
           data-testid="kiosk-signed-in"
-          sx={{ maxWidth: 480, mx: 'auto', mb: 2, overflowWrap: 'anywhere' }}
+          sx={{ maxWidth: width, mx: 'auto', mb: 2, overflowWrap: 'anywhere' }}
           action={
             <Button color="inherit" size="small" onClick={() => void signOut(auth)} data-testid="kiosk-sign-out">
               {t('kiosk.signOut')}
@@ -74,13 +77,26 @@ export function KioskScreen({ user }: { user: User | null }) {
           {t('kiosk.signedIn', { email: user.email ?? '' })}
         </Alert>
       )}
-      <SectionCard labelledBy="kiosk-heading" sx={{ maxWidth: 480 }}>
-        {device ? (
-          <KioskClock device={device} onDisconnected={disconnect} />
-        ) : (
-          <PairingForm problem={problem} onPaired={connect} />
-        )}
-      </SectionCard>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          gap: 2,
+          maxWidth: width,
+          mx: 'auto',
+        }}
+      >
+        <SectionCard labelledBy="kiosk-heading" sx={{ flex: '1 1 320px', maxWidth: 480, m: 0 }}>
+          {device ? (
+            <KioskClock device={device} onDisconnected={disconnect} />
+          ) : (
+            <PairingForm problem={problem} onPaired={connect} />
+          )}
+        </SectionCard>
+        {device && <KioskQr key={device.token} token={device.token} onDisconnected={disconnect} />}
+      </Box>
     </Box>
   )
 }

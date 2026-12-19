@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { Brand } from './Brand'
 import { useTranslation } from './i18n'
 import { ATTENDANCE_NAMESPACE } from './i18n/attendanceNamespace'
+import type { ClockVia } from './lib/attendance'
 import { withoutClockLink } from './lib/clockLink'
 import { readableError } from './lib/errors'
 import { auth } from './lib/firebase'
@@ -16,10 +17,18 @@ import { FormMessage, LoadingState, SectionCard } from './ui'
 import { useClock } from './useClock'
 
 /**
- * What the printed attendance QR code opens. Opening it never clocks anyone in by itself, so a phone that reopens the
+ * What an attendance QR code opens: the printed one, or with a `kioskCode` the changing one on a tablet. Opening it never clocks anyone in by itself, so a phone that reopens the
  * tab, or a link preview, changes nothing.
  */
-export function ClockScreen({ user, workspaceId }: { user: User; workspaceId: string }) {
+export function ClockScreen({
+  user,
+  workspaceId,
+  kioskCode,
+}: {
+  user: User
+  workspaceId: string
+  kioskCode: string | null
+}) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
   // undefined while loading, null when the user is not a member.
   const [workspace, setWorkspace] = useState<Workspace | null | undefined>()
@@ -76,7 +85,9 @@ export function ClockScreen({ user, workspaceId }: { user: User; workspaceId: st
           </FormMessage>
         )}
         {workspace === undefined && !error && <LoadingState label={t('screen.loading')} sx={{ py: 4 }} />}
-        {workspace && !problem && <ClockControls workspaceId={workspace.id} userId={user.uid} />}
+        {workspace && !problem && (
+          <ClockControls workspaceId={workspace.id} userId={user.uid} via={kioskCode ? { kioskCode } : 'printed-qr'} />
+        )}
         <Button variant="text" onClick={openApp} data-testid="clock-screen-open-app" sx={{ mt: 2 }}>
           {t('screen.open')}
         </Button>
@@ -91,12 +102,12 @@ export function ClockScreen({ user, workspaceId }: { user: User; workspaceId: st
   )
 }
 
-function ClockControls({ workspaceId, userId }: { workspaceId: string; userId: string }) {
+function ClockControls({ workspaceId, userId, via }: { workspaceId: string; userId: string; via: ClockVia }) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
   const { isLoaded, isClockedIn, statusText, pending, error, notice, warning, clock } = useClock(
     workspaceId,
     userId,
-    'printed-qr',
+    via,
   )
   if (!isLoaded && !error) return <LoadingState label={t('screen.loading')} sx={{ py: 4 }} />
   return (

@@ -109,6 +109,7 @@
   "kioskCodeInvalid": "Ten kod jest błędny albo wygasł. Sprawdź go lub poproś o nowy.",
   "kioskDisconnected": "Ten tablet został odłączony. Poproś właściciela lub menedżera o nowy kod.",
   "kioskWrongPin": "Błędny PIN. Spróbuj ponownie.",
+  "kioskQrExpired": "Ten kod QR wygasł. Zeskanuj ponownie kod z tabletu.",
   "kioskTooManyPins": "Zbyt wiele błędnych PIN-ów na tym tablecie. Odczekaj {{minutes}} min albo użyj telefonu.",
   "connectionRequestExpired": "To żądanie połączenia wygasło. Połącz się ponownie z poziomu aplikacji AI.",
   "connectedAppNotFound": "Ta połączona aplikacja już nie istnieje."

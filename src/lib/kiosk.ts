@@ -1,4 +1,5 @@
 import { collection, doc, onSnapshot, orderBy, query, Timestamp, type Unsubscribe } from 'firebase/firestore'
+import { KIOSK_QR_SIGNATURE_LENGTH, kioskQrMessage } from '../../shared/attendance'
 import type { ClockDirection, ClockResult } from './attendance'
 import { callFunction, db } from './firebase'
 
@@ -11,7 +12,7 @@ export function kioskUrl(origin: string): string {
 
 // The tablet's own side: no signed-in user, only the key from pairing.
 
-/** What a connected tablet remembers. The key can do nothing but send PINs, and only until it is disconnected. */
+/** What a connected tablet remembers. The key can only send PINs and sign QR codes, until it is disconnected. */
 export type KioskDevice = { token: string; kioskName: string; workspaceName: string }
 
 const DEVICE_KEY = 'ticknest:kiosk'
@@ -42,6 +43,36 @@ export function saveKioskDevice(device: KioskDevice | null): void {
 
 export function pairKiosk(code: string): Promise<KioskDevice> {
   return callFunction<{ code: string }, KioskDevice>('pairKiosk', { code })
+}
+
+/** Asks the server for the time, and returns how far its clock is ahead of this one in milliseconds. */
+export async function syncKiosk(token: string): Promise<number> {
+  const sentMs = Date.now()
+  const { now } = await callFunction<{ token: string }, { now: number }>('syncKiosk', { token })
+  return now - (sentMs + Date.now()) / 2
+}
+
+/** Signs the tablet's QR codes, one per step, with the hash of its key: the server stores that hash to check them. */
+export function createKioskQrSigner(token: string) {
+  const [workspaceId = '', kioskId = '', secret = ''] = token.split('.')
+  const bytes = (text: string) => new TextEncoder().encode(text)
+  let key: Promise<CryptoKey> | undefined
+  async function importKey() {
+    const hash = await crypto.subtle.digest('SHA-256', bytes(secret))
+    return crypto.subtle.importKey('raw', hash, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  }
+  return async (step: number): Promise<{ workspaceId: string; code: string }> => {
+    const mac = await crypto.subtle.sign(
+      'HMAC',
+      await (key ??= importKey()),
+      bytes(kioskQrMessage(workspaceId, kioskId, step)),
+    )
+    const signature = btoa(String.fromCharCode(...new Uint8Array(mac)))
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .slice(0, KIOSK_QR_SIGNATURE_LENGTH)
+    return { workspaceId, code: `${kioskId}.${step}.${signature}` }
+  }
 }
 
 export type KioskMember = { name: string; startAt: number | null; missedStartAt: number | null }

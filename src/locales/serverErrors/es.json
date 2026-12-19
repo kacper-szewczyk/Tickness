@@ -109,6 +109,7 @@
   "kioskCodeInvalid": "Este código es incorrecto o ha caducado. Compruébalo o pide uno nuevo.",
   "kioskDisconnected": "Esta tableta se ha desconectado. Pide un código nuevo a un propietario o gestor.",
   "kioskWrongPin": "PIN incorrecto. Inténtalo de nuevo.",
+  "kioskQrExpired": "Este código QR ha caducado. Escanea otra vez el de la tableta.",
   "kioskTooManyPins": "Demasiados PIN incorrectos en esta tableta. Espera {{minutes}} min o ficha con tu teléfono.",
   "connectionRequestExpired": "Esta solicitud de conexión ha caducado. Vuelve a conectar desde tu aplicación de IA.",
   "connectedAppNotFound": "Esa aplicación conectada ya no existe."

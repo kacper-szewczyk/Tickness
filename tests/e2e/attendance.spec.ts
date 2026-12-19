@@ -157,6 +157,7 @@ test('a tablet is connected with a code, and a member clocks in on it with a PIN
 
   await test.step('the member clocks in on the tablet', async () => {
     await tablet.reload()
+    await expect(tablet.getByTestId('kiosk-qr')).toBeVisible()
     await expectNoAxeViolations(tablet, 'kiosk keypad')
     for (const digit of pin) await tablet.getByTestId(`kiosk-key-${digit}`).click()
     await expect(tablet.getByTestId('kiosk-confirm')).toContainText(demoAccount('member').displayName)
@@ -166,6 +167,18 @@ test('a tablet is connected with a code, and a member clocks in on it with a PIN
     await expectNoAxeViolations(tablet, 'kiosk result')
     await tablet.getByTestId('kiosk-next').click()
     await expect(tablet.getByTestId('kiosk-digits')).toBeVisible()
+  })
+
+  await test.step('the owner clocks in or out with the changing QR code', async () => {
+    const url = (await tablet.getByTestId('kiosk-qr').getAttribute('data-url'))!
+    await page.goto(url)
+    // Which of the two depends on the tests before this one.
+    await page.getByTestId(/^clock-(in|out)$/).click()
+    await expect(page.getByTestId('clock-notice')).toBeVisible()
+    await page.getByTestId('clock-screen-open-app').click()
+    await expect(page).not.toHaveURL(/kiosk-code/)
+    await navigateTo(page, 'attendance')
+    await page.getByTestId('attendance-kiosks').click()
   })
 
   await test.step('a disconnected tablet asks for a new code', async () => {

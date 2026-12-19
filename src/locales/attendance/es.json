@@ -49,6 +49,9 @@
     "kioskBoth": "Quiosco",
     "kioskIn": "Entrada en un quiosco",
     "kioskOut": "Salida en un quiosco",
+    "kioskQrBoth": "Código QR del quiosco",
+    "kioskQrIn": "Entrada con el código QR del quiosco",
+    "kioskQrOut": "Salida con el código QR del quiosco",
     "removed": "Terminó al salir del espacio de trabajo"
   },
   "correct": {
@@ -141,6 +144,9 @@
     "erase": "Borrar la última cifra",
     "hello": "Hola, {{name}}",
     "notMe": "No soy yo",
-    "next": "Listo"
+    "next": "Listo",
+    "qrTitle": "O escanea con tu teléfono",
+    "qrHint": "Abre Tickness, donde puedes fichar. El código cambia cada {{seconds}} segundos.",
+    "qrImage": "Código QR cambiante para fichar con tu teléfono"
   }
 }

@@ -7,10 +7,10 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import GlobalStyles from '@mui/material/GlobalStyles'
 import Typography from '@mui/material/Typography'
-import { encode } from 'uqr'
 import { useTranslation } from './i18n'
 import { ATTENDANCE_NAMESPACE } from './i18n/attendanceNamespace'
-import { clockUrl, qrPath } from './lib/clockLink'
+import { clockUrl } from './lib/clockLink'
+import { QrCode } from './QrCode'
 
 // Printing leaves only the poster: the rest of the page is hidden, and the dialog around it becomes plain paper.
 const printStyles = {
@@ -42,8 +42,6 @@ export function AttendanceQrDialog({
 }) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
   const url = clockUrl(window.location.origin, workspaceId)
-  // The border is the quiet zone scanners need around the code.
-  const { data, size } = encode(url, { ecc: 'M', border: 4 })
 
   return (
     <Dialog open onClose={onClose} className="attendance-qr-dialog" aria-labelledby="attendance-qr-title">
@@ -61,23 +59,17 @@ export function AttendanceQrDialog({
             {t('qr.caveat')}
           </Alert>
         </div>
-        {/* Black on white in every palette, on screen and on paper, so it always scans. */}
         <Box
           data-testid="attendance-qr"
           data-url={url}
           sx={{ p: 2, textAlign: 'center', bgcolor: '#fff', color: '#000', borderRadius: '12px' }}
         >
           <Typography sx={{ fontSize: 24, fontWeight: 700, overflowWrap: 'anywhere' }}>{workspaceName}</Typography>
-          <Box
-            component="svg"
-            role="img"
-            aria-label={t('qr.image', { url })}
-            viewBox={`0 0 ${size} ${size}`}
-            shapeRendering="crispEdges"
-            sx={{ display: 'block', width: '100%', maxWidth: 260, mx: 'auto', '@media print': { maxWidth: '14cm' } }}
-          >
-            <path d={qrPath(data)} fill="#000" />
-          </Box>
+          <QrCode
+            url={url}
+            label={t('qr.image', { url })}
+            sx={{ maxWidth: 260, '@media print': { maxWidth: '14cm' } }}
+          />
           <Typography sx={{ fontSize: 18 }}>{t('qr.poster')}</Typography>
         </Box>
       </DialogContent>

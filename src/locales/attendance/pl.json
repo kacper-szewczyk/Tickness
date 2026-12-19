@@ -50,6 +50,9 @@
     "kioskBoth": "Kiosk",
     "kioskIn": "Rozpoczęcie na kiosku",
     "kioskOut": "Zakończenie na kiosku",
+    "kioskQrBoth": "Kod QR z kiosku",
+    "kioskQrIn": "Rozpoczęcie kodem QR z kiosku",
+    "kioskQrOut": "Zakończenie kodem QR z kiosku",
     "removed": "Zakończono przy usunięciu z przestrzeni roboczej"
   },
   "correct": {
@@ -142,6 +145,9 @@
     "erase": "Usuń ostatnią cyfrę",
     "hello": "Dzień dobry, {{name}}",
     "notMe": "To nie ja",
-    "next": "Gotowe"
+    "next": "Gotowe",
+    "qrTitle": "Lub zeskanuj telefonem",
+    "qrHint": "Kod otwiera Tickness, gdzie rozpoczniesz lub zakończysz pracę. Zmienia się co {{seconds}} sekund.",
+    "qrImage": "Zmieniający się kod QR do rozpoczynania i kończenia pracy na telefonie"
   }
 }

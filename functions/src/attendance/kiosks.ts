@@ -1,7 +1,10 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { FieldValue, Timestamp, type DocumentReference, type Firestore } from 'firebase-admin/firestore'
 import {
   isClockOutOverdue,
+  isKioskQrStepCurrent,
+  KIOSK_QR_SIGNATURE_LENGTH,
+  kioskQrMessage,
   MAX_KIOSKS,
   PAIRING_CODE_ALPHABET,
   PAIRING_CODE_LENGTH,
@@ -130,6 +133,79 @@ export async function pairKiosk(
   })
 }
 
+/** The parts of a tablet's key. Throws when it is not shaped like one. */
+function parseToken(db: Firestore, token: string) {
+  const [, workspaceId, kioskId, secret] = /^([\w-]{1,128})\.([\w-]{1,128})\.([\w-]{43})$/.exec(token) ?? []
+  if (!workspaceId || !kioskId || !secret) throw appError('permission-denied', 'kioskDisconnected')
+  const workspaceRef = db.collection('workspaces').doc(workspaceId)
+  return {
+    workspaceRef,
+    kioskRef: workspaceRef.collection('kiosks').doc(kioskId),
+    secretRef: secretsOf(workspaceRef).doc(`kiosk-${kioskId}`),
+    tokenHash: sha256(secret),
+  }
+}
+
+function assertConnected(kiosk: KioskSecret | undefined, tokenHash: string): asserts kiosk is KioskSecret {
+  if (!kiosk?.tokenHash || !isSameHash(kiosk.tokenHash, tokenHash)) {
+    throw appError('permission-denied', 'kioskDisconnected')
+  }
+}
+
+/** The server's time, which the tablet's QR codes need, for a tablet that is still connected. */
+export async function syncKiosk(db: Firestore, token: string, now: Date): Promise<{ now: number }> {
+  const { secretRef, tokenHash } = parseToken(db, token)
+  assertConnected((await secretRef.get()).data(), tokenHash)
+  return { now: now.getTime() }
+}
+
+/**
+ * Checks a code scanned from a tablet and returns the tablet. The tablet signs its codes with the hash of its key, the
+ * one thing both sides know, so it can make them without asking the server.
+ */
+export async function checkKioskQr(
+  db: Firestore,
+  workspaceId: string,
+  code: string,
+  now: Date,
+): Promise<DocumentReference> {
+  const [, kioskId, stepText, signature] = /^([\w-]{1,128})\.(\d{1,12})\.([\w-]{22})$/.exec(code) ?? []
+  const step = Number(stepText)
+  if (!kioskId || !signature || !isKioskQrStepCurrent(step, now.getTime())) {
+    throw appError('failed-precondition', 'kioskQrExpired')
+  }
+  const workspaceRef = db.collection('workspaces').doc(workspaceId)
+  const secret = (await secretsOf(workspaceRef).doc(`kiosk-${kioskId}`).get()).data() as KioskSecret | undefined
+  // The same answer for a disconnected tablet as for an old code.
+  if (!secret?.tokenHash) throw appError('failed-precondition', 'kioskQrExpired')
+  const expected = createHmac('sha256', Buffer.from(secret.tokenHash, 'hex'))
+    .update(kioskQrMessage(workspaceId, kioskId, step))
+    .digest('base64url')
+    .slice(0, KIOSK_QR_SIGNATURE_LENGTH)
+  if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
+    throw appError('failed-precondition', 'kioskQrExpired')
+  }
+  return workspaceRef.collection('kiosks').doc(kioskId)
+}
+
+/** Clocks a signed-in member in or out with a code scanned from a tablet. */
+export async function clockWithKioskQr(
+  db: Firestore,
+  input: { workspaceId: string; uid: string; code: string; direction: ClockDirection; timeZone: string },
+  now: Date,
+): Promise<ClockResult> {
+  const { workspaceId, uid, code, direction, timeZone } = input
+  const kioskRef = await checkKioskQr(db, workspaceId, code, now)
+  const result = await clockAttendance(db, { workspaceId, uid, direction, source: 'kiosk-qr', timeZone }, now)
+  await noteKioskUse(kioskRef)
+  return result
+}
+
+/** Only for the list in the app: the shift is saved, so a kiosk removed meanwhile must not turn this into an error. */
+async function noteKioskUse(kioskRef: DocumentReference): Promise<void> {
+  await kioskRef.update({ lastUsedAt: FieldValue.serverTimestamp() }).catch(() => undefined)
+}
+
 type KioskCaller = { workspaceRef: DocumentReference; kioskRef: DocumentReference; uid: string }
 
 /**
@@ -137,18 +213,13 @@ type KioskCaller = { workspaceRef: DocumentReference; kioskRef: DocumentReferenc
  * sending many at once cannot outrun the limit.
  */
 async function checkPin(db: Firestore, token: string, pin: string, now: Date): Promise<KioskCaller> {
-  const [, workspaceId, kioskId, secret] = /^([\w-]{1,128})\.([\w-]{1,128})\.([\w-]{43})$/.exec(token) ?? []
-  if (!workspaceId || !kioskId || !secret) throw appError('permission-denied', 'kioskDisconnected')
-  const workspaceRef = db.collection('workspaces').doc(workspaceId)
-  const secretRef = secretsOf(workspaceRef).doc(`kiosk-${kioskId}`)
+  const { workspaceRef, kioskRef, secretRef, tokenHash } = parseToken(db, token)
   const nowMs = now.getTime()
 
   // A wrong PIN must be returned, not thrown: throwing would undo the write that counts it.
   const result = await db.runTransaction(async (transaction) => {
     const kiosk = (await transaction.get(secretRef)).data() as KioskSecret | undefined
-    if (!kiosk?.tokenHash || !isSameHash(kiosk.tokenHash, sha256(secret))) {
-      throw appError('permission-denied', 'kioskDisconnected')
-    }
+    assertConnected(kiosk, tokenHash)
     const waitMs = wrongPinWaitMs(kiosk.wrongPins, nowMs)
     if (waitMs > 0) {
       throw appError('resource-exhausted', 'kioskTooManyPins', { minutes: Math.ceil(waitMs / 60_000) })
@@ -158,7 +229,7 @@ async function checkPin(db: Firestore, token: string, pin: string, now: Date): P
     return uid
   })
   if (!result) throw appError('not-found', 'kioskWrongPin')
-  return { workspaceRef, kioskRef: workspaceRef.collection('kiosks').doc(kioskId), uid: result }
+  return { workspaceRef, kioskRef, uid: result }
 }
 
 export type KioskMember = {
@@ -207,7 +278,6 @@ export async function clockOnKiosk(
     { workspaceId: workspaceRef.id, uid, direction: input.direction, source: 'kiosk', timeZone: input.timeZone },
     now,
   )
-  // Only for the list in the app: the shift is saved, so a kiosk removed meanwhile must not turn this into an error.
-  await kioskRef.update({ lastUsedAt: FieldValue.serverTimestamp() }).catch(() => undefined)
+  await noteKioskUse(kioskRef)
   return result
 }

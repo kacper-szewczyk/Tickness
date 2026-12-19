@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
-import { type BrowserClockSource, isClockOutOverdue } from '../shared/attendance'
+import { isClockOutOverdue } from '../shared/attendance'
 import { useTranslation } from './i18n'
 import { ATTENDANCE_NAMESPACE } from './i18n/attendanceNamespace'
-import { type ClockDirection, type ClockResult, clockAttendance, subscribeToOpenShift } from './lib/attendance'
+import {
+  type ClockDirection,
+  type ClockResult,
+  type ClockVia,
+  clockAttendance,
+  subscribeToOpenShift,
+} from './lib/attendance'
 import { readableError } from './lib/errors'
 import { missedStartOf, useClockMessages } from './useClockMessages'
 
-/** The member's clock: whether they are clocked in, and clocking in or out from `source`. */
-export function useClock(workspaceId: string, userId: string, source: BrowserClockSource) {
+/** The member's clock: whether they are clocked in, and clocking in or out `via` a button or a scanned code. */
+export function useClock(workspaceId: string, userId: string, via: ClockVia) {
   const { t } = useTranslation(ATTENDANCE_NAMESPACE)
   const messages = useClockMessages()
   // undefined until the first read finishes.
@@ -45,7 +51,7 @@ export function useClock(workspaceId: string, userId: string, source: BrowserClo
     setError('')
     setResult(null)
     try {
-      const next = await clockAttendance(workspaceId, direction, source)
+      const next = await clockAttendance(workspaceId, direction, via)
       setResult(next)
       // Without waiting for the snapshot, so the button never offers what was just done.
       setStartMs(next.status === 'in' ? next.startAt : null)
