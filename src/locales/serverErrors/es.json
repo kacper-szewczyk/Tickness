@@ -90,6 +90,9 @@
   "ifirmaLoginRequired": "Introduce tu usuario de iFirma.",
   "invalidIfirmaKey": "Introduce la clave API de facturas de iFirma: un número par de caracteres hexadecimales.",
   "previewInvoiceFirst": "Primero previsualiza la factura.",
+  "attendanceOwnerOnly": "Solo el propietario del espacio de trabajo puede cambiar los ajustes de asistencia.",
+  "attendanceOff": "La asistencia está desactivada en este espacio de trabajo. Pide al propietario que la active.",
+  "attendanceChangedConcurrently": "Has fichado en otro dispositivo en el mismo momento. Inténtalo de nuevo.",
   "connectionRequestExpired": "Esta solicitud de conexión ha caducado. Vuelve a conectar desde tu aplicación de IA.",
   "connectedAppNotFound": "Esa aplicación conectada ya no existe."
 }

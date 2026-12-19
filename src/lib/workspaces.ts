@@ -27,6 +27,8 @@ export type Workspace = {
   weekStartsOn: number
   /** The current user's IANA timezone snapshot in this workspace; see `WorkspaceMember.timezone`. */
   timezone?: string
+  /** Whether the owner turned on clocking in and out. */
+  attendanceEnabled: boolean
 }
 
 export type WorkspaceMember = {
@@ -87,6 +89,7 @@ export async function loadWorkspaces(user: User): Promise<Workspace[]> {
           role: membership.data().role as Workspace['role'],
           weekStartsOn: typeof workspace.weekStartsOn === 'number' ? workspace.weekStartsOn : 1,
           timezone: typeof membership.data().timezone === 'string' ? (membership.data().timezone as string) : undefined,
+          attendanceEnabled: workspace.attendanceEnabled === true,
         }
       }),
   )

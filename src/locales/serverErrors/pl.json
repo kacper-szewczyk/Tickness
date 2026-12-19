@@ -90,6 +90,9 @@
   "ifirmaLoginRequired": "Podaj login do iFirma.",
   "invalidIfirmaKey": "Podaj klucz API do faktur z iFirma: parzystą liczbę znaków szesnastkowych.",
   "previewInvoiceFirst": "Najpierw wyświetl podgląd faktury.",
+  "attendanceOwnerOnly": "Tylko właściciel przestrzeni roboczej może zmieniać ustawienia obecności.",
+  "attendanceOff": "Obecność jest wyłączona w tej przestrzeni roboczej. Poproś właściciela o jej włączenie.",
+  "attendanceChangedConcurrently": "W tej samej chwili odnotowano wejście lub wyjście na innym urządzeniu. Spróbuj ponownie.",
   "connectionRequestExpired": "To żądanie połączenia wygasło. Połącz się ponownie z poziomu aplikacji AI.",
   "connectedAppNotFound": "Ta połączona aplikacja już nie istnieje."
 }

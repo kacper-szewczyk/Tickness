@@ -1232,3 +1232,58 @@ describe('importTimeEntries', () => {
     )
   })
 })
+
+describe('attendance', () => {
+  const clockInput = (workspaceId: string, direction: string) => ({
+    workspaceId,
+    direction,
+    source: 'app',
+    timezone: 'UTC',
+  })
+
+  it('lets the owner turn it on, and then members clock in and out', async () => {
+    const owner = await createUser('owner', 'owner@example.com')
+    const member = await createUser('member', 'member@example.com')
+    const workspaceId = await createWorkspaceAs(owner)
+    await inviteAndAccept(owner, workspaceId, member)
+
+    await expectCallError(member.call('clockAttendance', clockInput(workspaceId, 'in')), 'failed-precondition')
+    await expectCallError(member.call('saveAttendanceSettings', { workspaceId, enabled: true }), 'permission-denied')
+    await owner.call('saveAttendanceSettings', { workspaceId, enabled: true })
+    const started = await member.call('clockAttendance', clockInput(workspaceId, 'in'))
+    expect(started).toMatchObject({ status: 'in', changed: true })
+    const ended = await member.call('clockAttendance', clockInput(workspaceId, 'out'))
+    expect(ended).toMatchObject({ status: 'out', changed: true })
+  })
+
+  it('ends the running shift of a removed member', async () => {
+    const owner = await createUser('owner', 'owner@example.com')
+    const member = await createUser('member', 'member@example.com')
+    const workspaceId = await createWorkspaceAs(owner)
+    await inviteAndAccept(owner, workspaceId, member)
+    await owner.call('saveAttendanceSettings', { workspaceId, enabled: true })
+    await member.call('clockAttendance', clockInput(workspaceId, 'in'))
+    await owner.call('removeWorkspaceMember', { workspaceId, memberUid: member.uid })
+
+    const [shift] = (await adminDb.collection(`workspaces/${workspaceId}/attendance`).get()).docs
+    expect(shift?.data()).toMatchObject({ uid: member.uid, endSource: 'removed', endAt: expect.any(Timestamp) })
+    expect((await adminDb.doc(`workspaces/${workspaceId}/attendanceState/${member.uid}`).get()).exists).toBe(false)
+  })
+
+  it.each([
+    ['an unknown direction', { direction: 'toggle' }],
+    ['an unknown source', { source: 'kiosk' }],
+    ['an unknown time zone', { timezone: 'Mars/Olympus' }],
+  ])('rejects %s', async (_, overrides) => {
+    const owner = await createUser('owner', 'owner@example.com')
+    const workspaceId = await createWorkspaceAs(owner)
+    await expectCallError(
+      owner.call('clockAttendance', { ...clockInput(workspaceId, 'in'), ...overrides }),
+      'invalid-argument',
+    )
+  })
+
+  it('requires a signed-in user', async () => {
+    await expectCallError(anonymousCall('clockAttendance', clockInput('any', 'in')), 'unauthenticated')
+  })
+})

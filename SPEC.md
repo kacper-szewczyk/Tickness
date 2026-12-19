@@ -18,7 +18,7 @@ This is an independent product. It must not use Clockify branding, proprietary a
 
 ## 3. Non-goals for the first release
 
-- Scheduling, resource capacity planning, expenses, invoices, payroll, and kiosk mode.
+- Scheduling, resource capacity planning, expenses, invoices, payroll, and a clock-in kiosk.
 - Automatic activity monitoring, screenshots, location tracking, or employee surveillance.
 - External integrations, public API, webhooks, and two-way calendar sync. The one exception is optional, read-only Google Calendar suggestions, behind the build flag `VITE_FEATURE_CALENDAR_SUGGESTIONS_ENABLED` (off unless set to `true`): the browser reads the member's events from Google and offers them as draft entries the member reviews; nothing is logged automatically and no event content is stored.
 - Advanced approval workflows, multiple rate hierarchies, and accounting exports.
@@ -115,7 +115,18 @@ Behind the build flag `VITE_FEATURE_TIME_OFF_ENABLED`, off unless set to `true`.
 - **Budgets:** approved leave of any type lowers the member's budget targets on the days it covers: a full day takes the day's target to zero, a half day halves it, and weekends are never affected. The day shows "Time off" (or how much was taken off), and the budget notes how much approved leave lowered the target. Pending leave does not change budgets.
 - Later: time off in reports, public holidays, hourly leave and accrual, notifications.
 
-### 5.8 Settings and privacy
+### 5.8 Attendance
+
+Behind the build flag `VITE_FEATURE_ATTENDANCE_ENABLED`, off unless set to `true`, and then off in each workspace until its owner turns it on in Settings.
+
+- **Clocking in and out** (every member): a Clock in or Clock out button under the timer on every page. Attendance is separate from project timers; neither starts, stops or changes the other. The time is the server's. A repeated tap changes nothing, and a member has at most one running shift per workspace.
+- **Printed QR code** (printed by owners and managers): opens a clock-in screen for the workspace after sign-in. Opening it never clocks anyone in by itself. Each end of a shift records whether the app or the printed code was used, as the browser reports it.
+- **Attendance page:** shifts by day for a week, with totals. Members see their own; owners and managers see everyone's, with totals per person and a person filter.
+- **Missing clock-out:** a shift still open after 16 hours has no end time and counts as zero hours, rather than a made-up end. A break is a second shift on the same day.
+- Removing a member ends their running shift. Turning attendance off keeps recorded shifts and still lets people clock out.
+- Later: corrections by managers with a reason, a PIN kiosk, and a rotating QR code on it.
+
+### 5.9 Settings and privacy
 
 - Workspace settings include name and default week start day.
 - User settings include display name and preferred timezone (default to browser-detected timezone, editable by the user).
@@ -139,6 +150,8 @@ Behind the build flag `VITE_FEATURE_TIME_OFF_ENABLED`, off unless set to `true`.
 10. **Time off** — every member's balances per type for a year, their requests with status and over-allowance marks, the request form, and cancel. Behind the time-off flag.
 11. **Time-off approvals** — owners and managers: pending requests to approve or reject, every member's balances with allowance and adjustment editing, and the year's approved leave, which approvers can cancel. Behind the time-off flag; hidden from members.
 12. **Team time off** — owners and managers: the month calendar of everyone's approved and pending leave, filtered by member and type, with the count of requests waiting for a decision. Behind the time-off flag; hidden from members.
+13. **Attendance** — clock-in and clock-out times by week: a member's own, or everyone's with totals for owners and managers, who can also print the QR code. Behind the attendance flag and workspace setting.
+14. **Clock-in screen** — opened by the printed QR code: one large Clock in or Clock out button.
 
 The interface must be responsive and usable on desktop and mobile web. Keyboard focus, labels, validation announcements, and sufficient contrast are required for core forms and timer actions.
 
@@ -174,6 +187,7 @@ All workspace-owned documents are scoped under a workspace ID. Exact collection 
 - `workspaces/{workspaceId}/leaveTypes/{typeId}`: name, color, unit, requires-approval flag, default yearly allowance (nullable), archived flag, timestamps. The built-in `holiday` and `sick` IDs fall back to code defaults until saved.
 - `workspaces/{workspaceId}/leaveAllowances/{uid_typeId_year}`: member UID, type ID, year, allowance override (nullable), adjustments log (days, note, by, at), last editor, timestamps.
 - `workspaces/{workspaceId}/leaveRequests/{requestId}`: member UID and name snapshot, type ID, year, inclusive start and end dates, half-day flags, working days, note, status (`pending`, `approved`, `rejected`, `cancelled`), over-allowance flag and days, auto-approval flag and reason, decider, decision time and comment, canceller and time, timestamps. Written only by the leave callables, in transactions serialized per member.
+- `workspaces/{workspaceId}/attendance/{shiftId}` and `attendanceState/{uid}`: member UID and name snapshot, start and nullable end with their time zones and sources, missing clock-out flag, timestamps; and which shift each member is clocked in to.
 
 Use server timestamps for audit fields. Store instants as Firestore timestamps. Do not treat client-supplied role, owner, or membership fields as authoritative.
 

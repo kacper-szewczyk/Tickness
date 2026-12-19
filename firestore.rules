@@ -468,6 +468,20 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
+      // Attendance: who clocked in and out, and when. Written only by the clockAttendance callable, so nobody can set
+      // their own times. attendanceState names the member's running shift.
+      match /attendance/{shiftId} {
+        allow get, list: if isMember(workspaceId)
+          && (canSeeAllEntries(workspaceId) || resource.data.uid == request.auth.uid);
+        allow create, update, delete: if false;
+      }
+
+      match /attendanceState/{uid} {
+        allow get: if isMember(workspaceId) && request.auth.uid == uid;
+        allow list: if false;
+        allow create, update, delete: if false;
+      }
+
       // A member's own calendar-suggestion settings: event IDs they dismissed and the project chosen for each
       // recurring event. No calendar event content is stored. Nobody else, owners included, may read them.
       match /calendarPreferences/{uid} {

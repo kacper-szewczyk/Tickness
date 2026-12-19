@@ -79,6 +79,7 @@ jobs:
           VITE_FEATURE_CALENDAR_SUGGESTIONS_ENABLED: ${{ vars.VITE_FEATURE_CALENDAR_SUGGESTIONS_ENABLED }}
           VITE_GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.VITE_GOOGLE_CALENDAR_CLIENT_ID }}
           VITE_FEATURE_INVOICING_ENABLED: ${{ vars.VITE_FEATURE_INVOICING_ENABLED }}
+          VITE_FEATURE_ATTENDANCE_ENABLED: ${{ vars.VITE_FEATURE_ATTENDANCE_ENABLED }}
           # One variable turns on the MCP server (Functions) and its Connected apps card (web app).
           VITE_FEATURE_MCP_ENABLED: ${{ vars.ENABLE_MCP }}
       # functions/.env is ignored by Git, so write the Functions params from repository variables.
@@ -93,12 +94,14 @@ jobs:
           ENABLE_MCP: ${{ vars.ENABLE_MCP }}
           # One variable turns on the billable-rate Functions and the invoicing UI.
           ENABLE_INVOICING: ${{ vars.VITE_FEATURE_INVOICING_ENABLED }}
+          # One variable turns on the attendance Functions and UI.
+          ENABLE_ATTENDANCE: ${{ vars.VITE_FEATURE_ATTENDANCE_ENABLED }}
           # The MCP consent page lives in the web app; defaults to the site the smoke check fetches.
           APP_URL: ${{ vars.APP_URL || vars.FIREBASE_SITE_URL || format('https://{0}.web.app', vars.FIREBASE_PROJECT_ID) }}
           WEB_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           WEB_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
         run: |
-          for name in FUNCTIONS_REGION ENFORCE_APP_CHECK DEMO_MODE DEMO_PROJECT_ID ENABLE_MCP ENABLE_INVOICING APP_URL WEB_API_KEY WEB_APP_ID; do
+          for name in FUNCTIONS_REGION ENFORCE_APP_CHECK DEMO_MODE DEMO_PROJECT_ID ENABLE_MCP ENABLE_INVOICING ENABLE_ATTENDANCE APP_URL WEB_API_KEY WEB_APP_ID; do
             if [ -n "${!name}" ]; then echo "$name=${!name}" >> functions/.env; fi
           done
       - name: Authenticate to Google Cloud

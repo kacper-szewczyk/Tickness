@@ -12,6 +12,9 @@ import serverErrorsPl from '../../src/locales/serverErrors/pl.json'
 import budgetsEn from '../../src/locales/budgets/en.json'
 import budgetsEs from '../../src/locales/budgets/es.json'
 import budgetsPl from '../../src/locales/budgets/pl.json'
+import attendanceEn from '../../src/locales/attendance/en.json'
+import attendanceEs from '../../src/locales/attendance/es.json'
+import attendancePl from '../../src/locales/attendance/pl.json'
 import calendarEn from '../../src/locales/calendar/en.json'
 import calendarEs from '../../src/locales/calendar/es.json'
 import calendarPl from '../../src/locales/calendar/pl.json'
@@ -51,13 +54,40 @@ function tags(text: string): string[] {
   return [...text.matchAll(/<\/?(\w+)>/g)].map((match) => match[0]).sort()
 }
 
-// The lazily loaded `mcp`, `budgets`, `serverErrors` and `calendar` namespaces are checked as if they were part of the main catalog.
-const source = flatten({ ...en, mcp: mcpEn, budgets: budgetsEn, serverErrors: serverErrorsEn, calendar: calendarEn })
+// The lazily loaded `mcp`, `budgets`, `serverErrors`, `calendar` and `attendance` namespaces are checked as if they were part of the main catalog.
+const source = flatten({
+  ...en,
+  mcp: mcpEn,
+  budgets: budgetsEn,
+  serverErrors: serverErrorsEn,
+  calendar: calendarEn,
+  attendance: attendanceEn,
+})
 const sourceBases = baseKeys(source)
 
 describe.each([
-  ['es', { ...es, mcp: mcpEs, budgets: budgetsEs, serverErrors: serverErrorsEs, calendar: calendarEs }],
-  ['pl', { ...pl, mcp: mcpPl, budgets: budgetsPl, serverErrors: serverErrorsPl, calendar: calendarPl }],
+  [
+    'es',
+    {
+      ...es,
+      mcp: mcpEs,
+      budgets: budgetsEs,
+      serverErrors: serverErrorsEs,
+      calendar: calendarEs,
+      attendance: attendanceEs,
+    },
+  ],
+  [
+    'pl',
+    {
+      ...pl,
+      mcp: mcpPl,
+      budgets: budgetsPl,
+      serverErrors: serverErrorsPl,
+      calendar: calendarPl,
+      attendance: attendancePl,
+    },
+  ],
 ])('the %s catalog', (language, catalog) => {
   const target = flatten(catalog as Catalog)
   const targetBases = baseKeys(target)

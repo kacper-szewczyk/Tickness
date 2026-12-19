@@ -57,6 +57,8 @@ import { useEmailVerified } from './useEmailVerified'
 import { useFocusViewHeading } from './useFocusViewHeading'
 
 // Reports, budgets, and member management are visited less often, so they load on demand to keep the initial bundle small.
+const ClockBar = lazy(() => import('./ClockBar').then((module) => ({ default: module.ClockBar })))
+const AttendancePanel = lazy(() => import('./AttendancePanel').then((module) => ({ default: module.AttendancePanel })))
 const ReportsPanel = lazy(() => import('./ReportsPanel').then((module) => ({ default: module.ReportsPanel })))
 const MemberManagementPanel = lazy(() =>
   import('./MemberManagementPanel').then((module) => ({ default: module.MemberManagementPanel })),
@@ -279,7 +281,9 @@ export function WorkspaceScreen({ user }: { user: User }) {
   const budgetsEnabled = isFeatureEnabled('budgets')
   const timeOffEnabled = isFeatureEnabled('timeOff')
   const invoicingEnabled = isFeatureEnabled('invoicing')
-  const viewAccess = { isOwner, seesAllEntries, budgetsEnabled, timeOffEnabled, invoicingEnabled }
+  const attendanceFlag = isFeatureEnabled('attendance')
+  const attendanceEnabled = attendanceFlag && activeWorkspace?.attendanceEnabled === true
+  const viewAccess = { isOwner, seesAllEntries, budgetsEnabled, timeOffEnabled, invoicingEnabled, attendanceEnabled }
   // Requests the signed-in owner or manager can decide, for the badge on Time-off approvals.
   const pendingLeaveCount = usePendingLeaveCount(
     timeOffEnabled && seesAllEntries ? activeWorkspace?.id : undefined,
@@ -291,6 +295,12 @@ export function WorkspaceScreen({ user }: { user: User }) {
       value: 'timesheet',
       label: t('nav.timesheet'),
       icon: <NavIcon>{ICON_PATHS.timesheet}</NavIcon>,
+      section: t('nav.sectionTrack'),
+    },
+    {
+      value: 'attendance',
+      label: t('nav.attendance'),
+      icon: <NavIcon>{ICON_PATHS.attendance}</NavIcon>,
       section: t('nav.sectionTrack'),
     },
     {
@@ -617,7 +627,19 @@ export function WorkspaceScreen({ user }: { user: User }) {
       header={workspaceSwitcher}
       topBar={
         activeWorkspace && (
-          <TimerBar key={activeWorkspace.id} user={user} workspaceId={activeWorkspace.id} catalog={catalog} />
+          <>
+            <TimerBar key={activeWorkspace.id} user={user} workspaceId={activeWorkspace.id} catalog={catalog} />
+            {attendanceFlag && (
+              <Suspense fallback={null}>
+                <ClockBar
+                  key={activeWorkspace.id}
+                  workspaceId={activeWorkspace.id}
+                  userId={user.uid}
+                  enabled={attendanceEnabled}
+                />
+              </Suspense>
+            )}
+          </>
         )
       }
       items={navItems}
@@ -687,6 +709,18 @@ export function WorkspaceScreen({ user }: { user: User }) {
                 weekStartsOn={activeWorkspace.weekStartsOn}
                 catalog={catalog}
               />
+            )}
+            {currentView === 'attendance' && (
+              <Suspense fallback={<LoadingState label={t('common.loading')} sx={{ py: 8 }} />}>
+                <AttendancePanel
+                  key={activeWorkspace.id}
+                  workspaceId={activeWorkspace.id}
+                  workspaceName={activeWorkspace.name}
+                  userId={user.uid}
+                  seesAllEntries={seesAllEntries}
+                  weekStartsOn={activeWorkspace.weekStartsOn}
+                />
+              </Suspense>
             )}
             {currentView === 'dashboard' && (
               <TimesheetDashboard

@@ -36,6 +36,8 @@ const APP_ENV = {
   VITE_FEATURE_MCP_ENABLED: 'false',
   // Invoicing is off here; tests/e2e/invoicing-on.spec.ts runs against a second server with it on.
   VITE_FEATURE_INVOICING_ENABLED: 'false',
+  // Attendance shows only in workspaces whose owner turned it on; the seeded workspace has it off.
+  VITE_FEATURE_ATTENDANCE_ENABLED: 'true',
 }
 
 // Vite refuses a second dev server for the same project unless the lock is bypassed, so the invoicing server passes

@@ -3,6 +3,7 @@ import { type User, onAuthStateChanged } from 'firebase/auth'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { auth } from './lib/firebase'
 import { changeAppLanguage, currentLanguage, useAppLanguage, useTranslation } from './i18n'
+import { isFeatureEnabled } from './lib/featureFlags'
 import { subscribeToUserPreferences } from './lib/userPreferences'
 import { AppVersionFooter } from './AppVersionFooter'
 import { AuthScreen } from './AuthScreen'
@@ -14,12 +15,18 @@ const McpConsentScreen = lazy(() =>
   import('./McpConsentScreen').then((module) => ({ default: module.McpConsentScreen })),
 )
 
+const ClockScreen = lazy(() => import('./ClockScreen').then((module) => ({ default: module.ClockScreen })))
+
 function App() {
   const [user, setUser] = useState<User | null>(auth.currentUser)
   const [authReady, setAuthReady] = useState(false)
   // An AI app sent the user here to approve a connection: after sign-in they see that instead of the workspace.
   // The consent screen validates the value, so the initial bundle only reads it.
   const [mcpRequestId] = useState(() => new URLSearchParams(window.location.search).get('mcpAuthRequest'))
+  // The printed attendance QR code: after sign-in the user sees the clock-in screen of that workspace.
+  const [clockWorkspaceId] = useState(() =>
+    isFeatureEnabled('attendance') ? new URLSearchParams(window.location.search).get('clock') : null,
+  )
   const { applyPalette } = usePalette()
   const { t } = useTranslation()
   const language = useAppLanguage()
@@ -59,6 +66,12 @@ function App() {
     return (
       <Suspense fallback={<LoadingState label={t('common.loading')} sx={{ py: 8 }} />}>
         <McpConsentScreen user={user} requestId={mcpRequestId} />
+      </Suspense>
+    )
+  if (user && clockWorkspaceId)
+    return (
+      <Suspense fallback={<LoadingState label={t('common.loading')} sx={{ py: 8 }} />}>
+        <ClockScreen key={user.uid} user={user} workspaceId={clockWorkspaceId} />
       </Suspense>
     )
   return (

@@ -28,4 +28,6 @@ interface ImportMetaEnv {
   readonly VITE_FEATURE_MCP_ENABLED?: string
   /** `true` shows clients' billing details for invoicing. Anything else hides them. */
   readonly VITE_FEATURE_INVOICING_ENABLED?: string
+  /** `true` offers attendance. Set it with `ENABLE_ATTENDANCE=true` in `functions/.env`. Anything else hides it. */
+  readonly VITE_FEATURE_ATTENDANCE_ENABLED?: string
 }

@@ -1,0 +1,70 @@
+{
+  "clock": {
+    "region": "Asistencia",
+    "in": "Fichar entrada",
+    "out": "Fichar salida",
+    "saving": "Guardando…",
+    "notIn": "No has fichado la entrada.",
+    "since": "Entrada fichada a las {{time}} · {{duration}}",
+    "doneIn": "Entrada fichada a las {{time}}.",
+    "doneOut": "Salida fichada a las {{time}} tras {{duration}}.",
+    "alreadyIn": "Ya habías fichado la entrada a las {{time}}.",
+    "alreadyOut": "Ya habías fichado la salida.",
+    "missed": "No fichaste la salida del turno que empezó el {{start}}. No tiene hora de fin, así que cuenta como 0 horas."
+  },
+  "screen": {
+    "loading": "Cargando la asistencia…",
+    "problemTitle": "No puedes fichar aquí",
+    "notMember": "La cuenta {{email}} no pertenece a este espacio de trabajo. Inicia sesión con otra cuenta o pide una invitación al propietario.",
+    "off": "La asistencia está desactivada en {{workspace}}. Pide al propietario que la active en Ajustes.",
+    "signedInAs": "Has iniciado sesión como {{email}}.",
+    "signOut": "Usar otra cuenta",
+    "open": "Abrir Tickness"
+  },
+  "page": {
+    "kicker": "ENTRADAS Y SALIDAS",
+    "title": "Asistencia",
+    "introMember": "Tus horas de entrada y salida. Son independientes de los temporizadores de proyectos.",
+    "introTeam": "Cuándo ha fichado cada persona. Estas horas son independientes de los temporizadores de proyectos.",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "person": "Persona",
+    "everyone": "Todos",
+    "total": "Total de la semana",
+    "totals": "Totales de la semana por persona",
+    "missingCount_one": "{{count}} salida sin fichar",
+    "missingCount_many": "{{count}} salidas sin fichar",
+    "missingCount_other": "{{count}} salidas sin fichar",
+    "empty": "Nadie ha fichado esta semana",
+    "emptyOwn": "No has fichado esta semana",
+    "emptyHint": "Los turnos aparecen aquí al fichar en la parte superior de la página o con el código QR impreso.",
+    "range": "{{start}} – {{end}}",
+    "now": "ahora",
+    "noEnd": "sin hora de fin",
+    "open": "Trabajando",
+    "missing": "Salida sin fichar",
+    "qrBoth": "Código QR impreso",
+    "qrIn": "Entrada con código QR impreso",
+    "qrOut": "Salida con código QR impreso",
+    "removed": "Terminó al salir del espacio de trabajo"
+  },
+  "qr": {
+    "action": "Imprimir código QR",
+    "title": "Código QR de asistencia",
+    "intro": "Imprímelo y colócalo en la entrada. Al escanearlo, los miembros del espacio de trabajo ven la pantalla para fichar.",
+    "caveat": "El código es un atajo, no una prueba de presencia: no cambia nunca, así que también funciona desde una foto.",
+    "poster": "Escanea para fichar la entrada o la salida",
+    "image": "Código QR que abre {{url}}",
+    "print": "Imprimir",
+    "close": "Cerrar"
+  },
+  "settings": {
+    "kicker": "ASISTENCIA",
+    "title": "Fichar entrada y salida",
+    "intro": "Añade un botón para fichar encima de cada página y una página de Asistencia con las horas de todos. Los temporizadores de proyectos siguen igual.",
+    "toggle": "Permitir fichar la entrada y la salida",
+    "reload": "Las demás personas verán el cambio al recargar Tickness.",
+    "turnedOn": "La asistencia está activada.",
+    "turnedOff": "La asistencia está desactivada. Las horas registradas se conservan."
+  }
+}

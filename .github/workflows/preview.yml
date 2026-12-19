@@ -68,6 +68,7 @@ jobs:
           VITE_FEATURE_CALENDAR_SUGGESTIONS_ENABLED: ${{ vars.VITE_FEATURE_CALENDAR_SUGGESTIONS_ENABLED }}
           VITE_GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.VITE_GOOGLE_CALENDAR_CLIENT_ID }}
           VITE_FEATURE_INVOICING_ENABLED: ${{ vars.VITE_FEATURE_INVOICING_ENABLED }}
+          VITE_FEATURE_ATTENDANCE_ENABLED: ${{ vars.VITE_FEATURE_ATTENDANCE_ENABLED }}
           # One variable turns on the MCP server (Functions) and its Connected apps card (web app).
           VITE_FEATURE_MCP_ENABLED: ${{ vars.ENABLE_MCP }}
       - name: Authenticate to Google Cloud

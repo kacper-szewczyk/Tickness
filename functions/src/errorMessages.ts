@@ -107,6 +107,10 @@ export const ERROR_MESSAGES = {
   ifirmaLoginRequired: 'Enter your iFirma login.',
   invalidIfirmaKey: 'Enter the invoice API key from iFirma: an even number of hexadecimal characters.',
   previewInvoiceFirst: 'Preview the invoice first.',
+  // Attendance.
+  attendanceOwnerOnly: 'Only the workspace owner can change attendance settings.',
+  attendanceOff: 'Attendance is off in this workspace. Ask the owner to turn it on.',
+  attendanceChangedConcurrently: 'You clocked in or out on another device at the same moment. Try again.',
   // Connected AI apps.
   connectionRequestExpired: 'This connection request has expired. Start connecting again from your AI app.',
   connectedAppNotFound: 'That connected app no longer exists.',
