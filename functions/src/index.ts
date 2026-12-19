@@ -17,10 +17,12 @@ import { clockAttendance as runClockAttendance, closeShift, readOpenShift } from
 import { correctAttendance as runCorrectAttendance } from './attendance/correct'
 import {
   clockOnKiosk as runClockOnKiosk,
+  clockWithKioskQr,
   createKiosk as runCreateKiosk,
   identifyOnKiosk as runIdentifyOnKiosk,
   pairKiosk as runPairKiosk,
   removeKiosk as runRemoveKiosk,
+  syncKiosk as runSyncKiosk,
 } from './attendance/kiosks'
 import { readPinDocuments, setPin } from './attendance/pins'
 import { saveManualEntry } from './timeEntries/manualEntry'
@@ -1847,18 +1849,29 @@ function getClockDirection(data: CallableData): 'in' | 'out' {
   return direction
 }
 
-/** Clocks the caller in or out. The time is the server's; the client says only which of the two it wants. */
+/**
+ * Clocks the caller in or out. The time is the server's; the client says only which of the two it wants, and how: a
+ * `source`, or the `kioskCode` scanned from a tablet, which is checked.
+ */
 export const clockAttendance = attendanceCallable(async (request) => {
   const user = getAuthenticatedUser(request)
   const data = getData(request.data)
   const workspaceId = getDocumentId(data, 'workspaceId')
   const { source } = data
   const direction = getClockDirection(data)
-  if (!(BROWSER_CLOCK_SOURCES as readonly unknown[]).includes(source)) {
+  const kioskCode = data.kioskCode == null ? null : getRequiredText(data, 'kioskCode', 200)
+  if (kioskCode === null && !(BROWSER_CLOCK_SOURCES as readonly unknown[]).includes(source)) {
     throw appError('invalid-argument', 'invalidField', { field: 'source' })
   }
   const timeZone = getTimeZone(data)
   try {
+    if (kioskCode !== null) {
+      return await clockWithKioskQr(
+        db,
+        { workspaceId, uid: user.uid, code: kioskCode, direction, timeZone },
+        new Date(),
+      )
+    }
     return await runClockAttendance(
       db,
       { workspaceId, uid: user.uid, direction, source: source as BrowserClockSource, timeZone },
@@ -1930,6 +1943,10 @@ export const removeKiosk = attendanceCallable(async (request) => {
 // The kiosk's own callables. A tablet is signed in as nobody: the pairing code, and then its key, stand in for a user.
 export const pairKiosk = attendanceCallable(async (request) =>
   runPairKiosk(db, getRequiredText(getData(request.data), 'code', 20), new Date()),
+)
+
+export const syncKiosk = attendanceCallable(async (request) =>
+  runSyncKiosk(db, getRequiredText(getData(request.data), 'token', 400), new Date()),
 )
 
 function getKioskCredentials(data: CallableData): { token: string; pin: string } {

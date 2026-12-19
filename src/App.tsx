@@ -83,7 +83,12 @@ function App() {
   if (user && clockWorkspaceId)
     return (
       <Suspense fallback={<LoadingState label={t('common.loading')} sx={{ py: 8 }} />}>
-        <ClockScreen key={user.uid} user={user} workspaceId={clockWorkspaceId} />
+        <ClockScreen
+          key={user.uid}
+          user={user}
+          workspaceId={clockWorkspaceId}
+          kioskCode={new URLSearchParams(window.location.search).get('kiosk-code')}
+        />
       </Suspense>
     )
   return (

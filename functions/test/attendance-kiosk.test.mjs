@@ -1,5 +1,6 @@
 // Emulator test for kiosks and PINs. Run with `npm run test:emulators` from the repository root.
 import assert from 'node:assert/strict'
+import { createHash, createHmac } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { after, beforeEach, test } from 'node:test'
 
@@ -10,10 +11,12 @@ const { getFirestore } = require('firebase-admin/firestore')
 const { setPin } = require('./lib/functions/src/attendance/pins.js')
 const {
   clockOnKiosk,
+  clockWithKioskQr,
   createKiosk,
   identifyOnKiosk,
   pairKiosk,
   removeKiosk,
+  syncKiosk,
 } = require('./lib/functions/src/attendance/kiosks.js')
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
@@ -181,4 +184,60 @@ test('someone whose PIN outlived their membership is not let in', async () => {
   await workspaceRef.collection('members').doc('ada').update({ status: 'removed' })
   await assert.rejects(identify(token, pin), reason('kioskWrongPin'))
   await assert.rejects(clock(token, pin, 'in', later(3)), { code: 'permission-denied' })
+})
+
+/** The code a tablet shows at `now`, as `src/lib/kiosk.ts` makes it. */
+function qrCode(token, now) {
+  const [workspace, kioskId, secret] = token.split('.')
+  const step = Math.floor(now.getTime() / 30_000)
+  const key = createHash('sha256').update(secret).digest()
+  const signature = createHmac('sha256', key).update(`kiosk-qr.${workspace}.${kioskId}.${step}`).digest('base64url')
+  return `${kioskId}.${step}.${signature.slice(0, 22)}`
+}
+const scan = (code, direction, now, uid = 'ada', inWorkspace = workspaceId) =>
+  clockWithKioskQr(db, { workspaceId: inWorkspace, uid, code, direction, timeZone: 'UTC' }, now)
+
+test('a code scanned from a tablet clocks in for two minutes, and the shift says how', async () => {
+  const { token, kioskId } = await pairedKiosk()
+  const code = qrCode(token, later(5))
+  assert.equal((await scan(code, 'in', later(7))).status, 'in')
+  assert.equal((await scan(code, 'in', later(7), 'ben')).status, 'in')
+  await assert.rejects(scan(code, 'out', later(8)), reason('kioskQrExpired'))
+  assert.equal((await scan(qrCode(token, later(60)), 'out', later(60))).status, 'out')
+
+  const shifts = await workspaceRef.collection('attendance').where('uid', '==', 'ada').get()
+  assert.deepEqual(
+    shifts.docs.map((item) => [item.data().startSource, item.data().endSource]),
+    [['kiosk-qr', 'kiosk-qr']],
+  )
+  assert.notEqual((await workspaceRef.collection('kiosks').doc(kioskId).get()).data().lastUsedAt, null)
+})
+
+test('a made-up, changed or foreign code clocks nobody in', async () => {
+  const { token, kioskId } = await pairedKiosk()
+  const now = later(5)
+  const code = qrCode(token, now)
+  const [, step, signature] = code.split('.')
+  const unpaired = (await create()).kioskId
+  for (const bad of [
+    'nonsense',
+    `${kioskId}.${step}.${'A'.repeat(22)}`,
+    `${kioskId}.${Number(step) + 1}.${signature}`,
+    `${unpaired}.${step}.${signature}`,
+    `missing.${step}.${signature}`,
+    qrCode(token, later(10)),
+  ]) {
+    await assert.rejects(scan(bad, 'in', now), reason('kioskQrExpired'), bad)
+  }
+  await assert.rejects(scan(code, 'in', now, 'ada', 'other'), reason('kioskQrExpired'))
+  await assert.rejects(scan(code, 'in', now, 'stranger'), { code: 'permission-denied' })
+  assert.equal((await workspaceRef.collection('attendance').get()).size, 0)
+})
+
+test('a disconnected tablet gets no time, and its codes stop working', async () => {
+  const { token, kioskId } = await pairedKiosk()
+  assert.deepEqual(await syncKiosk(db, token, later(5)), { now: later(5).getTime() })
+  await removeKiosk(db, { workspaceId, uid: 'mia', kioskId })
+  await assert.rejects(syncKiosk(db, token, later(5)), reason('kioskDisconnected'))
+  await assert.rejects(scan(qrCode(token, later(5)), 'in', later(5)), reason('kioskQrExpired'))
 })

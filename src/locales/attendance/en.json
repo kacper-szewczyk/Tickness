@@ -48,6 +48,9 @@
     "kioskBoth": "Kiosk",
     "kioskIn": "Clock-in on a kiosk",
     "kioskOut": "Clock-out on a kiosk",
+    "kioskQrBoth": "Kiosk QR code",
+    "kioskQrIn": "Clock-in by kiosk QR code",
+    "kioskQrOut": "Clock-out by kiosk QR code",
     "removed": "Ended when removed from the workspace"
   },
   "correct": {
@@ -140,6 +143,9 @@
     "erase": "Delete the last digit",
     "hello": "Hello, {{name}}",
     "notMe": "That’s not me",
-    "next": "Done"
+    "next": "Done",
+    "qrTitle": "Or scan with your phone",
+    "qrHint": "It opens Tickness, where you clock in or out. The code changes every {{seconds}} seconds.",
+    "qrImage": "Changing QR code for clocking in or out on your phone"
   }
 }

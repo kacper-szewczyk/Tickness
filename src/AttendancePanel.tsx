@@ -308,8 +308,13 @@ function ShiftRow({
     start: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(shift.startMs),
   }
   const details = [
-    ...(['qr', 'kiosk'] as const).map((kind) => {
-      const source = kind === 'qr' ? 'printed-qr' : 'kiosk'
+    ...(
+      [
+        ['qr', 'printed-qr'],
+        ['kiosk', 'kiosk'],
+        ['kioskQr', 'kiosk-qr'],
+      ] as const
+    ).map(([kind, source]) => {
       const started = shift.startSource === source
       const ended = shift.endSource === source
       return started && ended

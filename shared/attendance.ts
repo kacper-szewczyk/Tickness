@@ -21,13 +21,40 @@ export const PAIRING_CODE_LENGTH = 8
 export const PAIRING_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 export const PAIRING_CODE_TTL_MS = 15 * 60 * 1000
 
+/**
+ * The QR code on a kiosk changes every step. It works for a few steps more, the time to unlock a phone, scan and tap,
+ * and one step early for a tablet whose clock is slightly ahead.
+ */
+export const KIOSK_QR_STEP_MS = 30_000
+export const KIOSK_QR_EXTRA_STEPS = 4
+
+export function kioskQrStep(nowMs: number): number {
+  return Math.floor(nowMs / KIOSK_QR_STEP_MS)
+}
+
+export function isKioskQrStepCurrent(step: number, nowMs: number): boolean {
+  const age = kioskQrStep(nowMs) - step
+  return age >= -1 && age <= KIOSK_QR_EXTRA_STEPS
+}
+
+/** What the tablet signs and the server checks. The workspace and kiosk keep a code from working anywhere else. */
+export function kioskQrMessage(workspaceId: string, kioskId: string, step: number): string {
+  return `kiosk-qr.${workspaceId}.${kioskId}.${step}`
+}
+
+/** The signature's first characters in base64url, 132 bits: enough against guessing, and a smaller code to scan. */
+export const KIOSK_QR_SIGNATURE_LENGTH = 22
+
 export const MAX_KIOSKS = 20
 export const MAX_KIOSK_NAME_LENGTH = 60
 
 /** How a signed-in member clocked in or out, as their browser reports it. */
 export type BrowserClockSource = 'app' | 'printed-qr'
-/** How a member clocked in or out. `kiosk` is set by the server, after it checked the tablet and the PIN. */
-export type ClockSource = BrowserClockSource | 'kiosk'
+/**
+ * How a member clocked in or out. The server sets `kiosk` after it checked the tablet and the PIN, and `kiosk-qr` after
+ * it checked the code scanned from a tablet.
+ */
+export type ClockSource = BrowserClockSource | 'kiosk' | 'kiosk-qr'
 /** Where a shift's start came from. `correction` is a time set by an owner or manager. */
 export type ShiftStartSource = ClockSource | 'correction'
 /** Where a shift's end came from. `removed` ends the shift of someone removed from the workspace. */

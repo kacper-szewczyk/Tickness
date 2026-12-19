@@ -122,12 +122,12 @@ Behind the build flag `VITE_FEATURE_ATTENDANCE_ENABLED`, off unless set to `true
 - **Clocking in and out** (every member): a Clock in or Clock out button under the timer on every page. Attendance is separate from project timers; neither starts, stops or changes the other. The time is the server's. A repeated tap changes nothing, and a member has at most one running shift per workspace.
 - **Printed QR code** (printed by owners and managers): opens a clock-in screen for the workspace after sign-in. Opening it never clocks anyone in by itself. Each end of a shift records whether the app or the printed code was used, as the browser reports it.
 - **Kiosk:** a shared tablet at `/?kiosk`. An owner or manager adds it and types a one-time code on it, valid for 15 minutes; they can disconnect it at any time. It is signed in as nobody and reads no data: a person types their PIN, sees their name and whether they are clocked in, and taps Clock in or Clock out. An unfinished PIN or an open name disappears after 20 seconds. After 10 wrong PINs a tablet accepts one more every 10 minutes. The server records the kiosk as the source.
+- **Changing QR code:** always shown on the kiosk next to the keypad. It opens the same clock-in screen as the printed one, changes every 30 seconds and works for about two minutes after that. The server checks it and records it as its own source. It is recorded, not required: other ways of clocking in keep working.
 - **PINs:** six digits, generated, unique in the workspace and shown once. Owners and managers create and replace anyone's, and members their own. Removing a member deletes theirs.
 - **Attendance page:** shifts by day for a week, with totals. Members see their own; owners and managers see everyone's, with totals per person and a person filter.
 - **Corrections** (owners and managers): change the start or end of any member's shift, their own included, with a required reason. The shift is marked as corrected, and everyone who can see it can open its history: old and new times, who changed it, when and why. A correction cannot add a missing day: it moves a start by at most 24 hours, makes a shift of at most 24 hours, and never reaches into the future or overlaps the member's other shifts. Giving a running shift an end clocks the member out.
 - **Missing clock-out:** a shift still open after 16 hours has no end time and counts as zero hours, rather than a made-up end, until a correction gives it one. A break is a second shift on the same day.
 - Removing a member ends their running shift. Turning attendance off keeps recorded shifts and still lets people clock out.
-- Later: a rotating QR code on the kiosk.
 
 ### 5.9 Settings and privacy
 

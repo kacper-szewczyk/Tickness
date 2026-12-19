@@ -101,18 +101,27 @@ export type ClockResult = {
   missedStartAt: number | null
 }
 
+/** How the member clocks in: where they tapped, or the code they scanned from a tablet. */
+export type ClockVia = BrowserClockSource | { kioskCode: string }
+
 export async function clockAttendance(
   workspaceId: string,
   direction: ClockDirection,
-  source: BrowserClockSource,
+  via: ClockVia,
 ): Promise<ClockResult> {
   return callFunction<
-    { workspaceId: string; direction: ClockDirection; source: BrowserClockSource; timezone: string },
+    {
+      workspaceId: string
+      direction: ClockDirection
+      source?: BrowserClockSource
+      kioskCode?: string
+      timezone: string
+    },
     ClockResult
   >('clockAttendance', {
     workspaceId,
     direction,
-    source,
+    ...(typeof via === 'string' ? { source: via } : via),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   })
 }

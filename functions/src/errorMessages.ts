@@ -127,6 +127,7 @@ export const ERROR_MESSAGES = {
   kioskCodeInvalid: 'This code is wrong or has expired. Check it, or ask for a new one.',
   kioskDisconnected: 'This tablet was disconnected. Ask an owner or manager for a new code.',
   kioskWrongPin: 'Wrong PIN. Try again.',
+  kioskQrExpired: 'This QR code has expired. Scan the one on the tablet again.',
   kioskTooManyPins: 'Too many wrong PINs on this tablet. Wait {{minutes}} min, or clock in on your phone.',
   // Connected AI apps.
   connectionRequestExpired: 'This connection request has expired. Start connecting again from your AI app.',

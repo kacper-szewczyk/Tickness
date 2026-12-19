@@ -1302,6 +1302,7 @@ describe('attendance', () => {
   it.each([
     ['an unknown direction', { direction: 'toggle' }],
     ['an unknown source', { source: 'kiosk' }],
+    ['a checked source without its code', { source: 'kiosk-qr' }],
     ['an unknown time zone', { timezone: 'Mars/Olympus' }],
   ])('rejects %s', async (_, overrides) => {
     const owner = await createUser('owner', 'owner@example.com')
@@ -1342,6 +1343,15 @@ describe('attendance', () => {
     const shifts = (await adminDb.collection(`workspaces/${workspaceId}/attendance`).get()).docs
     expect(shifts).toHaveLength(1)
     expect(shifts[0]!.data()).toMatchObject({ uid: member.uid, startSource: 'kiosk', endSource: 'app' })
+
+    // A tablet asks for the time signed in as nobody. A scanned code is checked, whatever source comes with it.
+    const synced = (await anonymousCall('syncKiosk', { token })).data as { now: number }
+    expect(Math.abs(synced.now - Date.now())).toBeLessThan(60_000)
+    const forged = `${created.kioskId}.${Math.floor(Date.now() / 30_000)}.${'A'.repeat(22)}`
+    await expectCallError(
+      member.call('clockAttendance', { ...clockInput(workspaceId, 'in'), kioskCode: forged }),
+      'failed-precondition',
+    )
 
     for (const bad of ['12345', '12345a', ''])
       await expectCallError(anonymousCall('identifyOnKiosk', { token, pin: bad }), 'invalid-argument')
