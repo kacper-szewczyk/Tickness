@@ -280,7 +280,7 @@ With attendance on, people clock in and out, and owners and managers see everyon
 
 **Print QR code** on the Attendance page prints a code to put up by the entrance. Scanning it opens a clock-in screen; people sign in with their own account and tap the button themselves. The code is a shortcut, not proof of being on site: it never changes, so it also works from a photo. Each shift notes whether the printed code was used, but that comes from the browser, so treat it as information rather than evidence.
 
-Times are the server's. A shift still open after 16 hours counts as a missing clock-out: it has no end time and adds no hours. Breaks are made by clocking out and in again. Turning attendance off in a workspace keeps the recorded shifts, and anyone still clocked in can clock out.
+Times are the server's. A shift still open after 16 hours counts as a missing clock-out: it has no end time and adds no hours. Breaks are made by clocking out and in again. Owners and managers fix wrong or missing times with **Correct** next to a shift. It asks for a reason, and **Corrected** then shows the old times, the new ones, who changed them and why, to the member as well. Shifts nobody clocked in to cannot be added. Turning attendance off in a workspace keeps the recorded shifts, and anyone still clocked in can clock out.
 
 ### Google Calendar suggestions (optional)
 

@@ -93,6 +93,16 @@
   "attendanceOwnerOnly": "Solo el propietario del espacio de trabajo puede cambiar los ajustes de asistencia.",
   "attendanceOff": "La asistencia está desactivada en este espacio de trabajo. Pide al propietario que la active.",
   "attendanceChangedConcurrently": "Has fichado en otro dispositivo en el mismo momento. Inténtalo de nuevo.",
+  "attendanceManagersOnly": "Solo los propietarios y gestores pueden corregir turnos.",
+  "attendanceShiftNotFound": "Ese turno ya no existe.",
+  "attendanceShiftChanged": "Este turno ha cambiado desde que lo abriste. Cierra esta ventana y corrígelo de nuevo.",
+  "attendanceNothingChanged": "Cambia primero la hora de inicio o de fin.",
+  "attendanceInFuture": "Un turno no puede empezar ni terminar en el futuro.",
+  "attendanceMovedTooFar": "El inicio se puede mover como máximo {{max}} horas.",
+  "attendanceEndRequired": "Indica cuándo terminó el turno.",
+  "attendanceEndBeforeStart": "El fin debe ser posterior al inicio.",
+  "attendanceTooLong": "Un turno no puede durar más de {{max}} horas.",
+  "attendanceOverlap": "Estas horas se solapan con otro turno de la misma persona.",
   "connectionRequestExpired": "Esta solicitud de conexión ha caducado. Vuelve a conectar desde tu aplicación de IA.",
   "connectedAppNotFound": "Esa aplicación conectada ya no existe."
 }

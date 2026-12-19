@@ -1256,6 +1256,35 @@ describe('attendance', () => {
     expect(ended).toMatchObject({ status: 'out', changed: true })
   })
 
+  it('lets the owner correct a shift with a reason, and a member not', async () => {
+    const owner = await createUser('owner', 'owner@example.com')
+    const member = await createUser('member', 'member@example.com')
+    const workspaceId = await createWorkspaceAs(owner)
+    await inviteAndAccept(owner, workspaceId, member)
+    await owner.call('saveAttendanceSettings', { workspaceId, enabled: true })
+    const { startAt } = (await member.call('clockAttendance', clockInput(workspaceId, 'in'))) as { startAt: number }
+    const [shift] = (await adminDb.collection(`workspaces/${workspaceId}/attendance`).get()).docs
+    const input = {
+      workspaceId,
+      shiftId: shift.id,
+      fromStartAt: startAt,
+      fromEndAt: null,
+      startAt: startAt - 3_600_000,
+      endAt: null,
+      reason: ' Started earlier ',
+    }
+
+    await expectCallError(member.call('correctAttendance', input), 'permission-denied')
+    await expectCallError(owner.call('correctAttendance', { ...input, reason: '  ' }), 'invalid-argument')
+    await expectCallError(owner.call('correctAttendance', { ...input, endAt: 'now' }), 'invalid-argument')
+    await owner.call('correctAttendance', input)
+    // The same correction again was made from times that are no longer there.
+    await expectCallError(owner.call('correctAttendance', input), 'aborted')
+    const changes = await shift.ref.collection('changes').get()
+    expect(changes.docs.map((item) => item.data())).toMatchObject([{ changedBy: owner.uid, reason: 'Started earlier' }])
+    await expectCallError(anonymousCall('correctAttendance', input), 'unauthenticated')
+  })
+
   it('ends the running shift of a removed member', async () => {
     const owner = await createUser('owner', 'owner@example.com')
     const member = await createUser('member', 'member@example.com')

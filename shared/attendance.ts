@@ -6,9 +6,19 @@
  */
 export const MAX_OPEN_SHIFT_MS = 16 * 60 * 60 * 1000
 
-/** How a member clocked in or out. `removed` ends the shift of someone removed from the workspace. */
+/** The longest shift a correction can make, and how far it can move a start: it fixes a shift, not adds another day. */
+export const MAX_CORRECTED_SHIFT_MS = 24 * 60 * 60 * 1000
+export const MAX_START_MOVE_MS = 24 * 60 * 60 * 1000
+
+/** The longest reason for a correction. */
+export const MAX_REASON_LENGTH = 500
+
+/** How a member clocked in or out. */
 export type ClockSource = 'app' | 'printed-qr'
-export type ClockOutSource = ClockSource | 'removed'
+/** Where a shift's start came from. `correction` is a time set by an owner or manager. */
+export type ShiftStartSource = ClockSource | 'correction'
+/** Where a shift's end came from. `removed` ends the shift of someone removed from the workspace. */
+export type ShiftEndSource = ShiftStartSource | 'removed'
 
 export const CLOCK_SOURCES: readonly ClockSource[] = ['app', 'printed-qr']
 

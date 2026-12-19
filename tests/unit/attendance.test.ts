@@ -20,6 +20,7 @@ function shift(overrides: Partial<Shift> = {}): Shift {
     endMs: START + 8 * HOUR,
     endSource: 'app',
     missingClockOut: false,
+    corrected: false,
     ...overrides,
   }
 }

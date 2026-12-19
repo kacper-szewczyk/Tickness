@@ -14,6 +14,7 @@ import { resetDemoProject } from './demo/reset'
 import { DEMO_RESET_SCHEDULE, DEMO_RESET_TIME_ZONE } from './demo/schedule'
 import { autoStopRunningTimers } from './timers/autoStop'
 import { clockAttendance as runClockAttendance, closeShift, readOpenShift } from './attendance/clock'
+import { correctAttendance as runCorrectAttendance } from './attendance/correct'
 import { saveManualEntry } from './timeEntries/manualEntry'
 import {
   type ImportCatalog,
@@ -81,7 +82,7 @@ import {
   refreshInvoice as runRefreshInvoice,
   refreshInvoicedEntry,
 } from './invoicing/invoices'
-import { CLOCK_SOURCES, type ClockSource } from '../../shared/attendance'
+import { CLOCK_SOURCES, type ClockSource, MAX_REASON_LENGTH } from '../../shared/attendance'
 import { isCalendarDay, zonedRange } from '../../shared/zonedDates'
 import {
   type ApproverCandidate,
@@ -1843,6 +1844,35 @@ export const clockAttendance = attendanceCallable(async (request) => {
     )
   } catch (error) {
     if (isAbortedError(error)) throw appError('aborted', 'attendanceChangedConcurrently')
+    throw error
+  }
+})
+
+/** A shift's times from a request. The end is null for a running shift or a missing clock-out. */
+function getShiftTimes(data: CallableData, startField: string, endField: string) {
+  return {
+    startMs: getInstant(data, startField).toMillis(),
+    endMs: data[endField] === null ? null : getInstant(data, endField).toMillis(),
+  }
+}
+
+/** Owners and managers: changes a shift's times, and records who changed what and why. */
+export const correctAttendance = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const input = {
+    workspaceId: getDocumentId(data, 'workspaceId'),
+    shiftId: getDocumentId(data, 'shiftId'),
+    uid: user.uid,
+    from: getShiftTimes(data, 'fromStartAt', 'fromEndAt'),
+    to: getShiftTimes(data, 'startAt', 'endAt'),
+    reason: getRequiredText(data, 'reason', MAX_REASON_LENGTH),
+  }
+  try {
+    await runCorrectAttendance(db, input, new Date())
+  } catch (error) {
+    // The transaction's own contention, and not the errors it reports, which already say what went wrong.
+    if (isAbortedError(error) && !(error instanceof HttpsError)) throw appError('aborted', 'attendanceShiftChanged')
     throw error
   }
 })
