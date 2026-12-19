@@ -37,7 +37,7 @@
     "missingCount_other": "{{count}} salidas sin fichar",
     "empty": "Nadie ha fichado esta semana",
     "emptyOwn": "No has fichado esta semana",
-    "emptyHint": "Los turnos aparecen aquí al fichar en la parte superior de la página o con el código QR impreso.",
+    "emptyHint": "Los turnos aparecen aquí al fichar en la parte superior de la página, con el código QR impreso o en un quiosco.",
     "range": "{{start}} – {{end}}",
     "now": "ahora",
     "noEnd": "sin hora de fin",
@@ -46,6 +46,9 @@
     "qrBoth": "Código QR impreso",
     "qrIn": "Entrada con código QR impreso",
     "qrOut": "Salida con código QR impreso",
+    "kioskBoth": "Quiosco",
+    "kioskIn": "Entrada en un quiosco",
+    "kioskOut": "Salida en un quiosco",
     "removed": "Terminó al salir del espacio de trabajo"
   },
   "correct": {
@@ -90,5 +93,54 @@
     "reload": "Las demás personas verán el cambio al recargar Tickness.",
     "turnedOn": "La asistencia está activada.",
     "turnedOff": "La asistencia está desactivada. Las horas registradas se conservan."
+  },
+  "kiosks": {
+    "action": "Quiosco y PIN",
+    "title": "Quiosco y PIN",
+    "intro": "Un quiosco es una tableta compartida en la entrada. Cada persona escribe su propio PIN para fichar sin iniciar sesión. No muestra las horas de nadie ni una lista del personal.",
+    "tablets": "Tabletas",
+    "empty": "Todavía no hay ninguna tableta conectada.",
+    "name": "Nombre de la tableta",
+    "add": "Añadir tableta",
+    "open": "En la tableta, abre {{url}} y escribe este código:",
+    "codeExpires": "El código funciona una sola vez, hasta las {{time}}.",
+    "waiting": "Esperando a la tableta",
+    "expired": "El código ha caducado. Desconecta esta tableta y añádela de nuevo.",
+    "unused": "Conectada, aún sin usar",
+    "lastUsed": "Último uso: {{time}}",
+    "remove": "Desconectar",
+    "removeFor": "Desconectar {{name}}",
+    "confirmRemove": "¿Desconectar {{name}}? No se podrá fichar en esa tableta hasta que la añadas de nuevo.",
+    "pins": "PIN",
+    "noPin": "Sin PIN",
+    "pinSet": "PIN creado el {{date}}"
+  },
+  "pin": {
+    "action": "Mi PIN",
+    "ownTitle": "Mi PIN del quiosco",
+    "title": "PIN del quiosco: {{name}}",
+    "intro": "Tickness elige un PIN de seis cifras para fichar en una tableta compartida. Se muestra una sola vez y no se puede consultar después.",
+    "replaces": "El PIN actual dejará de funcionar.",
+    "create": "Crear PIN",
+    "replace": "Nuevo PIN",
+    "once": "Da este PIN a la persona ahora. No se volverá a mostrar.",
+    "onceOwn": "Recuerda este PIN y no lo compartas. No se volverá a mostrar.",
+    "done": "Listo"
+  },
+  "kiosk": {
+    "signedIn": "Este navegador tiene abierta la sesión de {{email}}. Ciérrala para que nadie pueda abrir esa cuenta desde la tableta.",
+    "signOut": "Cerrar sesión",
+    "pairTitle": "Conectar esta tableta",
+    "pairIntro": "Un propietario o gestor obtiene el código en Tickness, en Asistencia → Quiosco y PIN.",
+    "code": "Código",
+    "pair": "Conectar",
+    "enterPin": "Escribe tu PIN",
+    "entered": "{{count}} de {{total}} cifras escritas",
+    "checking": "Comprobando el PIN…",
+    "keypad": "Teclado",
+    "erase": "Borrar la última cifra",
+    "hello": "Hola, {{name}}",
+    "notMe": "No soy yo",
+    "next": "Listo"
   }
 }

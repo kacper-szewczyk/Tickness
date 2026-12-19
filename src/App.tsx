@@ -15,6 +15,8 @@ const McpConsentScreen = lazy(() =>
   import('./McpConsentScreen').then((module) => ({ default: module.McpConsentScreen })),
 )
 
+const KioskScreen = lazy(() => import('./KioskScreen').then((module) => ({ default: module.KioskScreen })))
+
 const ClockScreen = lazy(() => import('./ClockScreen').then((module) => ({ default: module.ClockScreen })))
 
 function App() {
@@ -26,6 +28,10 @@ function App() {
   // The printed attendance QR code: after sign-in the user sees the clock-in screen of that workspace.
   const [clockWorkspaceId] = useState(() =>
     isFeatureEnabled('attendance') ? new URLSearchParams(window.location.search).get('clock') : null,
+  )
+  // A shared tablet, which is signed in as nobody.
+  const [isKiosk] = useState(
+    () => isFeatureEnabled('attendance') && new URLSearchParams(window.location.search).has('kiosk'),
   )
   const { applyPalette } = usePalette()
   const { t } = useTranslation()
@@ -61,6 +67,12 @@ function App() {
       <Box component="main" sx={{ display: 'grid', minHeight: '100vh', placeItems: 'center' }}>
         <LoadingState label={t('app.loadingAccount')} />
       </Box>
+    )
+  if (isKiosk)
+    return (
+      <Suspense fallback={<LoadingState label={t('common.loading')} sx={{ py: 8 }} />}>
+        <KioskScreen user={user} />
+      </Suspense>
     )
   if (user && mcpRequestId)
     return (

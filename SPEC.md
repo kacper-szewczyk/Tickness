@@ -121,11 +121,13 @@ Behind the build flag `VITE_FEATURE_ATTENDANCE_ENABLED`, off unless set to `true
 
 - **Clocking in and out** (every member): a Clock in or Clock out button under the timer on every page. Attendance is separate from project timers; neither starts, stops or changes the other. The time is the server's. A repeated tap changes nothing, and a member has at most one running shift per workspace.
 - **Printed QR code** (printed by owners and managers): opens a clock-in screen for the workspace after sign-in. Opening it never clocks anyone in by itself. Each end of a shift records whether the app or the printed code was used, as the browser reports it.
+- **Kiosk:** a shared tablet at `/?kiosk`. An owner or manager adds it and types a one-time code on it, valid for 15 minutes; they can disconnect it at any time. It is signed in as nobody and reads no data: a person types their PIN, sees their name and whether they are clocked in, and taps Clock in or Clock out. An unfinished PIN or an open name disappears after 20 seconds. After 10 wrong PINs a tablet accepts one more every 10 minutes. The server records the kiosk as the source.
+- **PINs:** six digits, generated, unique in the workspace and shown once. Owners and managers create and replace anyone's, and members their own. Removing a member deletes theirs.
 - **Attendance page:** shifts by day for a week, with totals. Members see their own; owners and managers see everyone's, with totals per person and a person filter.
 - **Corrections** (owners and managers): change the start or end of any member's shift, their own included, with a required reason. The shift is marked as corrected, and everyone who can see it can open its history: old and new times, who changed it, when and why. A correction cannot add a missing day: it moves a start by at most 24 hours, makes a shift of at most 24 hours, and never reaches into the future or overlaps the member's other shifts. Giving a running shift an end clocks the member out.
 - **Missing clock-out:** a shift still open after 16 hours has no end time and counts as zero hours, rather than a made-up end, until a correction gives it one. A break is a second shift on the same day.
 - Removing a member ends their running shift. Turning attendance off keeps recorded shifts and still lets people clock out.
-- Later: a PIN kiosk, and a rotating QR code on it.
+- Later: a rotating QR code on the kiosk.
 
 ### 5.9 Settings and privacy
 
@@ -151,7 +153,7 @@ Behind the build flag `VITE_FEATURE_ATTENDANCE_ENABLED`, off unless set to `true
 10. **Time off** — every member's balances per type for a year, their requests with status and over-allowance marks, the request form, and cancel. Behind the time-off flag.
 11. **Time-off approvals** — owners and managers: pending requests to approve or reject, every member's balances with allowance and adjustment editing, and the year's approved leave, which approvers can cancel. Behind the time-off flag; hidden from members.
 12. **Team time off** — owners and managers: the month calendar of everyone's approved and pending leave, filtered by member and type, with the count of requests waiting for a decision. Behind the time-off flag; hidden from members.
-13. **Attendance** — clock-in and clock-out times by week: a member's own, or everyone's with totals for owners and managers, who can also correct shifts and print the QR code. Behind the attendance flag and workspace setting.
+13. **Attendance** — clock-in and clock-out times by week: a member's own, or everyone's with totals for owners and managers, who can also correct shifts, print the QR code, and manage kiosks and PINs. Behind the attendance flag and workspace setting.
 14. **Clock-in screen** — opened by the printed QR code: one large Clock in or Clock out button.
 
 The interface must be responsive and usable on desktop and mobile web. Keyboard focus, labels, validation announcements, and sufficient contrast are required for core forms and timer actions.
@@ -189,6 +191,7 @@ All workspace-owned documents are scoped under a workspace ID. Exact collection 
 - `workspaces/{workspaceId}/leaveAllowances/{uid_typeId_year}`: member UID, type ID, year, allowance override (nullable), adjustments log (days, note, by, at), last editor, timestamps.
 - `workspaces/{workspaceId}/leaveRequests/{requestId}`: member UID and name snapshot, type ID, year, inclusive start and end dates, half-day flags, working days, note, status (`pending`, `approved`, `rejected`, `cancelled`), over-allowance flag and days, auto-approval flag and reason, decider, decision time and comment, canceller and time, timestamps. Written only by the leave callables, in transactions serialized per member.
 - `workspaces/{workspaceId}/attendance/{shiftId}` and `attendanceState/{uid}`: member UID and name snapshot, start and nullable end with their time zones and sources, missing clock-out flag, timestamps; and which shift each member is clocked in to. `attendance/{shiftId}/changes/{changeId}` keeps each correction: old and new times, who made it and the reason.
+- `workspaces/{workspaceId}/kiosks/{kioskId}`, `attendancePins/{uid}` and `attendanceSecrets/{id}`: the connected tablets, who has a PIN and since when, and the hashes of PINs and tablet keys, which no client can read. `kioskPairings/{codeHash}` finds the workspace of a one-time pairing code.
 
 Use server timestamps for audit fields. Store instants as Firestore timestamps. Do not treat client-supplied role, owner, or membership fields as authoritative.
 

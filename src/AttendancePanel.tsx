@@ -8,6 +8,7 @@ import { shiftMillis, shiftStatus } from '../shared/attendance'
 import { useAppLanguage, useTranslation } from './i18n'
 import { ATTENDANCE_NAMESPACE } from './i18n/attendanceNamespace'
 import { type Shift, shiftsByDay, subscribeToWeekShifts, totalsByPerson } from './lib/attendance'
+import { subscribeToHasPin } from './lib/kiosk'
 import { dayDate, formatWeekLabel, localDayString, shiftDayString, startOfWeekString } from './lib/dates'
 import { readableError } from './lib/errors'
 import { StepButton } from './TimeOffParts'
@@ -24,6 +25,13 @@ const AttendanceCorrectionDialog = lazy(() =>
 )
 const AttendanceHistoryDialog = lazy(() =>
   import('./AttendanceHistoryDialog').then((module) => ({ default: module.AttendanceHistoryDialog })),
+)
+
+const AttendanceKiosksDialog = lazy(() =>
+  import('./AttendanceKiosksDialog').then((module) => ({ default: module.AttendanceKiosksDialog })),
+)
+const AttendancePinDialog = lazy(() =>
+  import('./AttendancePinDialog').then((module) => ({ default: module.AttendancePinDialog })),
 )
 
 /** Clock-in and clock-out times by week: a member's own, or everyone's for owners and managers. */
@@ -47,7 +55,8 @@ export function AttendancePanel({
   // Tagged with its week, so another week's shifts never show under the wrong heading.
   const [loaded, setLoaded] = useState<{ weekStart: string; shifts: Shift[] } | null>(null)
   const [personId, setPersonId] = useState('')
-  const [printing, setPrinting] = useState(false)
+  const [dialog, setDialog] = useState<'qr' | 'kiosks' | 'own-pin' | null>(null)
+  const [hasOwnPin, setHasOwnPin] = useState(false)
   const [correcting, setCorrecting] = useState<Shift | null>(null)
   const [historyOf, setHistoryOf] = useState<Shift | null>(null)
   const [notice, setNotice] = useState('')
@@ -67,6 +76,10 @@ export function AttendancePanel({
         (issue) => setError(readableError(issue)),
       ),
     [workspaceId, userId, seesAllEntries, weekStart],
+  )
+  useEffect(
+    () => subscribeToHasPin(workspaceId, userId, setHasOwnPin, (issue) => setError(readableError(issue))),
+    [workspaceId, userId],
   )
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 15_000)
@@ -90,11 +103,21 @@ export function AttendancePanel({
         title={t('page.title')}
         description={seesAllEntries ? t('page.introTeam') : t('page.introMember')}
         action={
-          seesAllEntries && (
-            <Button variant="outlined" onClick={() => setPrinting(true)} data-testid="attendance-print-qr">
-              {t('qr.action')}
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+            {seesAllEntries && (
+              <>
+                <Button variant="outlined" onClick={() => setDialog('kiosks')} data-testid="attendance-kiosks">
+                  {t('kiosks.action')}
+                </Button>
+                <Button variant="outlined" onClick={() => setDialog('qr')} data-testid="attendance-print-qr">
+                  {t('qr.action')}
+                </Button>
+              </>
+            )}
+            <Button variant="outlined" onClick={() => setDialog('own-pin')} data-testid="attendance-own-pin">
+              {t('pin.action')}
             </Button>
-          )
+          </Stack>
         }
       />
       <Stack
@@ -204,16 +227,19 @@ export function AttendancePanel({
           ))}
         </>
       )}
-      {printing && (
-        <Suspense fallback={null}>
-          <AttendanceQrDialog
-            workspaceId={workspaceId}
-            workspaceName={workspaceName}
-            onClose={() => setPrinting(false)}
-          />
-        </Suspense>
-      )}
       <Suspense fallback={null}>
+        {dialog === 'qr' && (
+          <AttendanceQrDialog workspaceId={workspaceId} workspaceName={workspaceName} onClose={() => setDialog(null)} />
+        )}
+        {dialog === 'kiosks' && <AttendanceKiosksDialog workspaceId={workspaceId} onClose={() => setDialog(null)} />}
+        {dialog === 'own-pin' && (
+          <AttendancePinDialog
+            workspaceId={workspaceId}
+            member={{ uid: userId, name: null }}
+            hasPin={hasOwnPin}
+            onClose={() => setDialog(null)}
+          />
+        )}
         {correcting && (
           <AttendanceCorrectionDialog
             workspaceId={workspaceId}
@@ -281,10 +307,19 @@ function ShiftRow({
     name: shift.userDisplayName,
     start: new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(shift.startMs),
   }
-  const startedByQr = shift.startSource === 'printed-qr'
-  const endedByQr = shift.endSource === 'printed-qr'
   const details = [
-    startedByQr && endedByQr ? t('page.qrBoth') : startedByQr ? t('page.qrIn') : endedByQr ? t('page.qrOut') : '',
+    ...(['qr', 'kiosk'] as const).map((kind) => {
+      const source = kind === 'qr' ? 'printed-qr' : 'kiosk'
+      const started = shift.startSource === source
+      const ended = shift.endSource === source
+      return started && ended
+        ? t(`page.${kind}Both`)
+        : started
+          ? t(`page.${kind}In`)
+          : ended
+            ? t(`page.${kind}Out`)
+            : ''
+    }),
     shift.endSource === 'removed' ? t('page.removed') : '',
   ].filter(Boolean)
 

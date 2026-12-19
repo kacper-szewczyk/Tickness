@@ -15,6 +15,14 @@ import { DEMO_RESET_SCHEDULE, DEMO_RESET_TIME_ZONE } from './demo/schedule'
 import { autoStopRunningTimers } from './timers/autoStop'
 import { clockAttendance as runClockAttendance, closeShift, readOpenShift } from './attendance/clock'
 import { correctAttendance as runCorrectAttendance } from './attendance/correct'
+import {
+  clockOnKiosk as runClockOnKiosk,
+  createKiosk as runCreateKiosk,
+  identifyOnKiosk as runIdentifyOnKiosk,
+  pairKiosk as runPairKiosk,
+  removeKiosk as runRemoveKiosk,
+} from './attendance/kiosks'
+import { readPinDocuments, setPin } from './attendance/pins'
 import { saveManualEntry } from './timeEntries/manualEntry'
 import {
   type ImportCatalog,
@@ -82,7 +90,13 @@ import {
   refreshInvoice as runRefreshInvoice,
   refreshInvoicedEntry,
 } from './invoicing/invoices'
-import { CLOCK_SOURCES, type ClockSource, MAX_REASON_LENGTH } from '../../shared/attendance'
+import {
+  BROWSER_CLOCK_SOURCES,
+  type BrowserClockSource,
+  MAX_KIOSK_NAME_LENGTH,
+  MAX_REASON_LENGTH,
+  PIN_LENGTH,
+} from '../../shared/attendance'
 import { isCalendarDay, zonedRange } from '../../shared/zonedDates'
 import {
   type ApproverCandidate,
@@ -413,11 +427,12 @@ export const removeWorkspaceMember = onCall(FUNCTION_OPTIONS, async (request) =>
   const memberRef = workspaceRef.collection('members').doc(memberUid)
   const timerRef = workspaceRef.collection('activeTimers').doc(memberUid)
   await db.runTransaction(async (transaction) => {
-    const [owner, member, timer, openShift] = await Promise.all([
+    const [owner, member, timer, openShift, pinDocuments] = await Promise.all([
       transaction.get(ownerRef),
       transaction.get(memberRef),
       transaction.get(timerRef),
       readOpenShift(transaction, workspaceRef, memberUid),
+      readPinDocuments(transaction, workspaceRef, memberUid),
     ])
     if (!owner.exists || owner.data()?.role !== 'owner' || owner.data()?.status === 'removed') {
       throw appError('permission-denied', 'ownerManagesMembers')
@@ -435,6 +450,7 @@ export const removeWorkspaceMember = onCall(FUNCTION_OPTIONS, async (request) =>
     transaction.update(memberRef, { status: 'removed', removedAt: FieldValue.serverTimestamp() })
     if (timer.exists) transaction.delete(timerRef)
     if (openShift) closeShift(transaction, openShift, { nowMs: Date.now(), source: 'removed', timeZone: null })
+    for (const pinDocument of pinDocuments) transaction.delete(pinDocument)
   })
   return { memberUid }
 })
@@ -1823,23 +1839,29 @@ export const saveAttendanceSettings = attendanceCallable(async (request) => {
   return { enabled }
 })
 
+function getClockDirection(data: CallableData): 'in' | 'out' {
+  const { direction } = data
+  if (direction !== 'in' && direction !== 'out') {
+    throw appError('invalid-argument', 'invalidField', { field: 'direction' })
+  }
+  return direction
+}
+
 /** Clocks the caller in or out. The time is the server's; the client says only which of the two it wants. */
 export const clockAttendance = attendanceCallable(async (request) => {
   const user = getAuthenticatedUser(request)
   const data = getData(request.data)
   const workspaceId = getDocumentId(data, 'workspaceId')
-  const { direction, source } = data
-  if (direction !== 'in' && direction !== 'out') {
-    throw appError('invalid-argument', 'invalidField', { field: 'direction' })
-  }
-  if (!(CLOCK_SOURCES as readonly unknown[]).includes(source)) {
+  const { source } = data
+  const direction = getClockDirection(data)
+  if (!(BROWSER_CLOCK_SOURCES as readonly unknown[]).includes(source)) {
     throw appError('invalid-argument', 'invalidField', { field: 'source' })
   }
   const timeZone = getTimeZone(data)
   try {
     return await runClockAttendance(
       db,
-      { workspaceId, uid: user.uid, direction, source: source as ClockSource, timeZone },
+      { workspaceId, uid: user.uid, direction, source: source as BrowserClockSource, timeZone },
       new Date(),
     )
   } catch (error) {
@@ -1873,6 +1895,67 @@ export const correctAttendance = attendanceCallable(async (request) => {
   } catch (error) {
     // The transaction's own contention, and not the errors it reports, which already say what went wrong.
     if (isAbortedError(error) && !(error instanceof HttpsError)) throw appError('aborted', 'attendanceShiftChanged')
+    throw error
+  }
+})
+
+/** Gives a member a new kiosk PIN and returns it once: owners and managers for anyone, members for themselves. */
+export const setAttendancePin = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const pin = await setPin(db, {
+    workspaceId: getDocumentId(data, 'workspaceId'),
+    uid: user.uid,
+    memberUid: getDocumentId(data, 'memberUid'),
+  })
+  return { pin }
+})
+
+export const createKiosk = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const workspaceId = getDocumentId(data, 'workspaceId')
+  const name = getRequiredText(data, 'name', MAX_KIOSK_NAME_LENGTH)
+  return runCreateKiosk(db, { workspaceId, uid: user.uid, name }, new Date())
+})
+
+export const removeKiosk = attendanceCallable(async (request) => {
+  const user = getAuthenticatedUser(request)
+  const data = getData(request.data)
+  const kioskId = getDocumentId(data, 'kioskId')
+  await runRemoveKiosk(db, { workspaceId: getDocumentId(data, 'workspaceId'), uid: user.uid, kioskId })
+  return { kioskId }
+})
+
+// The kiosk's own callables. A tablet is signed in as nobody: the pairing code, and then its key, stand in for a user.
+export const pairKiosk = attendanceCallable(async (request) =>
+  runPairKiosk(db, getRequiredText(getData(request.data), 'code', 20), new Date()),
+)
+
+function getKioskCredentials(data: CallableData): { token: string; pin: string } {
+  const token = getRequiredText(data, 'token', 400)
+  const pin = getRequiredText(data, 'pin', PIN_LENGTH)
+  if (pin.length !== PIN_LENGTH || !/^\d+$/.test(pin)) {
+    throw appError('invalid-argument', 'invalidField', { field: 'pin' })
+  }
+  return { token, pin }
+}
+
+export const identifyOnKiosk = attendanceCallable(async (request) =>
+  runIdentifyOnKiosk(db, getKioskCredentials(getData(request.data)), new Date()),
+)
+
+export const clockOnKiosk = attendanceCallable(async (request) => {
+  const data = getData(request.data)
+  const input = {
+    ...getKioskCredentials(data),
+    direction: getClockDirection(data),
+    timeZone: getTimeZone(data),
+  }
+  try {
+    return await runClockOnKiosk(db, input, new Date())
+  } catch (error) {
+    if (isAbortedError(error)) throw appError('aborted', 'attendanceChangedConcurrently')
     throw error
   }
 })

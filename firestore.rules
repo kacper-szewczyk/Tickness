@@ -199,6 +199,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Kiosk pairing codes, by hash. Only Cloud Functions use them.
+    match /kioskPairings/{codeHash} {
+      allow read, write: if false;
+    }
+
     // Collection-group query used to discover the current user's workspaces.
     match /{path=**}/members/{memberId} {
       allow get, list: if signedIn() && resource.data.uid == request.auth.uid;
@@ -490,6 +495,23 @@ service cloud.firestore {
         allow get: if isMember(workspaceId) && request.auth.uid == uid;
         allow list: if false;
         allow create, update, delete: if false;
+      }
+
+      // Who has a kiosk PIN, and who set it when. The PIN itself is nowhere, and its hash is in attendanceSecrets.
+      match /attendancePins/{uid} {
+        allow get: if isMember(workspaceId) && (canSeeAllEntries(workspaceId) || request.auth.uid == uid);
+        allow list: if canSeeAllEntries(workspaceId);
+        allow create, update, delete: if false;
+      }
+
+      match /kiosks/{kioskId} {
+        allow get, list: if canSeeAllEntries(workspaceId);
+        allow create, update, delete: if false;
+      }
+
+      // Hashes of PINs and kiosk keys. Nobody reads them from a client, owners included.
+      match /attendanceSecrets/{secretId} {
+        allow read, write: if false;
       }
 
       // A member's own calendar-suggestion settings: event IDs they dismissed and the project chosen for each

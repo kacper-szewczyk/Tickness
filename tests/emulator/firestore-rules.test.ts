@@ -558,6 +558,44 @@ describe('Firestore rules matrix', () => {
     setDoc(doc(db, WS, 'attendanceState', uid), { shiftId: 'shift-new' }),
   )
 
+  matrix('read whether they have a kiosk PIN', MEMBERS, ({ db, uid }) => getDoc(doc(db, WS, 'attendancePins', uid)))
+
+  matrix('read whether another member has a kiosk PIN', ENTRY_READERS, (subject) =>
+    getDoc(doc(subject.db, WS, 'attendancePins', otherUserOf(subject).uid)),
+  )
+
+  matrix('list who has a kiosk PIN', ENTRY_READERS, ({ db }) => getDocs(collection(db, WS, 'attendancePins')))
+
+  matrix('change a kiosk PIN record from a web client', DENY_ALL, ({ db, uid }) =>
+    setDoc(doc(db, WS, 'attendancePins', uid), { uid }),
+  )
+
+  matrix('list kiosks', ENTRY_READERS, ({ db }) => getDocs(collection(db, WS, 'kiosks')))
+
+  matrix('add a kiosk from a web client', DENY_ALL, ({ db }) =>
+    setDoc(doc(db, WS, 'kiosks', 'kiosk-new'), { name: 'Other' }),
+  )
+
+  matrix('delete a kiosk from a web client', DENY_ALL, ({ db }) => deleteDoc(doc(db, WS, 'kiosks', 'kiosk-1')))
+
+  matrix('read the hash of own PIN', DENY_ALL, ({ db, uid }) =>
+    getDoc(doc(db, WS, 'attendanceSecrets', `member-${uid}`)),
+  )
+
+  matrix('list the hashes of PINs and kiosk keys', DENY_ALL, ({ db }) =>
+    getDocs(collection(db, WS, 'attendanceSecrets')),
+  )
+
+  matrix('replace the hash of a kiosk key', DENY_ALL, ({ db }) =>
+    setDoc(doc(db, WS, 'attendanceSecrets', 'kiosk-kiosk-1'), { tokenHash: '1'.repeat(64) }),
+  )
+
+  matrix('read a kiosk pairing code', DENY_ALL, ({ db }) => getDoc(doc(db, 'kioskPairings', 'code-1')))
+
+  matrix('create a kiosk pairing code', DENY_ALL, ({ db }) =>
+    setDoc(doc(db, 'kioskPairings', 'code-new'), { workspaceId: WORKSPACE_ID, kioskId: 'kiosk-1' }),
+  )
+
   matrix('turn attendance on or off from a web client', DENY_ALL, ({ db }) =>
     updateDoc(doc(db, WS), { attendanceEnabled: true, updatedAt: serverTimestamp() }),
   )
@@ -960,6 +998,7 @@ describe('removed members', () => {
     await assertFails(getDoc(doc(db, WS, 'attendance', shiftId(REMOVED_MEMBER.uid))))
     await assertFails(getDocs(collection(db, WS, 'attendance', shiftId(REMOVED_MEMBER.uid), 'changes')))
     await assertFails(getDoc(doc(db, WS, 'attendanceState', REMOVED_MEMBER.uid)))
+    await assertFails(getDoc(doc(db, WS, 'attendancePins', REMOVED_MEMBER.uid)))
     await assertFails(getDocs(collection(db, WS, 'leaveTypes')))
     await assertFails(setDoc(doc(db, WS, 'calendarPreferences', REMOVED_MEMBER.uid), calendarPreferences()))
   })

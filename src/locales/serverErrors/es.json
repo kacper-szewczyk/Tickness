@@ -103,6 +103,13 @@
   "attendanceEndBeforeStart": "El fin debe ser posterior al inicio.",
   "attendanceTooLong": "Un turno no puede durar más de {{max}} horas.",
   "attendanceOverlap": "Estas horas se solapan con otro turno de la misma persona.",
+  "kioskManagersOnly": "Solo los propietarios y gestores pueden administrar los quioscos y los PIN de otras personas.",
+  "kioskLimit": "Un espacio de trabajo puede tener como máximo {{max}} quioscos. Desconecta uno primero.",
+  "kioskNoFreePin": "No se ha encontrado un PIN libre. Inténtalo de nuevo.",
+  "kioskCodeInvalid": "Este código es incorrecto o ha caducado. Compruébalo o pide uno nuevo.",
+  "kioskDisconnected": "Esta tableta se ha desconectado. Pide un código nuevo a un propietario o gestor.",
+  "kioskWrongPin": "PIN incorrecto. Inténtalo de nuevo.",
+  "kioskTooManyPins": "Demasiados PIN incorrectos en esta tableta. Espera {{minutes}} min o ficha con tu teléfono.",
   "connectionRequestExpired": "Esta solicitud de conexión ha caducado. Vuelve a conectar desde tu aplicación de IA.",
   "connectedAppNotFound": "Esa aplicación conectada ya no existe."
 }
