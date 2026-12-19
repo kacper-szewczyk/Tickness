@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.80.0](https://github.com/kacper-szewczyk/Tickness/compare/ticknest-v1.79.0...ticknest-v1.80.0) (2026-12-19)
+
+
+### Features
+
+* show a changing QR code on the attendance kiosk ([#456](https://github.com/kacper-szewczyk/Tickness/issues/456)) ([e06918f](https://github.com/kacper-szewczyk/Tickness/commit/e06918fa7b737230dd211e7e5e6f46d2116b8c2a))
+
 ## [1.79.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.78.0...ticknest-v1.79.0) (2026-12-19)
 
 
