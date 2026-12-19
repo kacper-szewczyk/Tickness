@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.79.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.78.0...ticknest-v1.79.0) (2026-12-19)
+
+
+### Features
+
+* clock in and out with a PIN on a shared tablet ([#454](https://github.com/kacper-szewczyk/Ticknest/issues/454)) ([67fff6c](https://github.com/kacper-szewczyk/Ticknest/commit/67fff6c5641cbe0c9f09a936b29add9a9cd12e94))
+
 ## [1.78.0](https://github.com/kacper-szewczyk/Ticknest/compare/ticknest-v1.77.0...ticknest-v1.78.0) (2026-12-19)
 
 
