@@ -107,7 +107,7 @@ describe('DemoResetBanner', () => {
   it('links to the source on GitHub in a new tab', () => {
     vi.stubEnv('VITE_DEMO_MODE', 'true')
     const html = render(<DemoResetBanner />)
-    expect(DEMO_SOURCE_URL).toBe('https://github.com/kacper-szewczyk/Ticknest')
+    expect(DEMO_SOURCE_URL).toBe('https://github.com/kacper-szewczyk/Tickness')
     expect(html).toContain(`href="${DEMO_SOURCE_URL}"`)
     expect(html).toContain('target="_blank"')
     expect(html).toContain('rel="noopener noreferrer"')

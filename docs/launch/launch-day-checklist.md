@@ -74,7 +74,7 @@ If a subreddit's rules allow only one self-promotion post, or need a specific da
 
 **Title:** Show HN: Tickness – open-source time tracker for small teams, on your own Firebase
 
-**URL:** https://github.com/kacper-szewczyk/Ticknest
+**URL:** https://github.com/kacper-szewczyk/Tickness
 
 **First comment (post it right after submitting):**
 
@@ -106,7 +106,7 @@ Use the flair each subreddit asks for and add any disclosure its rules require. 
 >
 > What it does: timer, timesheet, clients/projects/tasks, reports with CSV and PDF export, Owner/Manager/Member roles, optional budgets. No seat fees, no activity monitoring, no telemetry. MIT licensed.
 >
-> Repo: https://github.com/kacper-szewczyk/Ticknest
+> Repo: https://github.com/kacper-szewczyk/Tickness
 > Demo: https://ticknest-pi.vercel.app
 >
 > Would a Docker version with a self-hosted backend be something you'd use? I'm trying to figure out if that's worth building next.
@@ -121,7 +121,7 @@ Use the flair each subreddit asks for and add any disclosure its rules require. 
 >
 > It's React + TypeScript with Firestore security rules tested against the emulators, and contributions are welcome. There are issues labelled "good first issue".
 >
-> Repo: https://github.com/kacper-szewczyk/Ticknest
+> Repo: https://github.com/kacper-szewczyk/Tickness
 > Demo: https://ticknest-pi.vercel.app
 
 ### r/SideProject
@@ -133,7 +133,7 @@ Use the flair each subreddit asks for and add any disclosure its rules require. 
 > Stack: React, TypeScript, Firebase (Auth, Firestore, Functions), Vercel. MIT licensed.
 >
 > Demo with sample accounts: https://ticknest-pi.vercel.app
-> Repo: https://github.com/kacper-szewczyk/Ticknest
+> Repo: https://github.com/kacper-szewczyk/Tickness
 >
 > Feedback on the onboarding and the landing page is very welcome: https://ticknest-landing.vercel.app/?utm_source=reddit&utm_medium=social&utm_campaign=launch&utm_content=sideproject
 
@@ -160,7 +160,7 @@ Check the rules first: many freelance subreddits don't allow tool promotion at a
 > Timer, timesheet, reports with CSV/PDF, roles, budgets. No seat fees, no monitoring. MIT.
 >
 > Demo: https://ticknest-pi.vercel.app
-> Repo: https://github.com/kacper-szewczyk/Ticknest
+> Repo: https://github.com/kacper-szewczyk/Tickness
 
 Attach `docs/screenshots/en/timer.gif`. Pin the post. On Mastodon add `#opensource #firebase #timetracking`.
 
@@ -191,7 +191,7 @@ Attach `docs/screenshots/en/timer.gif`. Pin the post. On Mastodon add `#opensour
 > It's MIT licensed, built with React, TypeScript and Firebase, with an interface in English, Spanish and Polish.
 >
 > Try the demo: https://ticknest-pi.vercel.app
-> Code: https://github.com/kacper-szewczyk/Ticknest
+> Code: https://github.com/kacper-szewczyk/Tickness
 >
 > If your team tracks time, I'd like to hear what would make you switch, or what would stop you.
 >
@@ -208,7 +208,7 @@ Attach `docs/screenshots/en/timer.gif`. Pin the post. On Mastodon add `#opensour
 > Licencja MIT, React, TypeScript i Firebase, interfejs po polsku, angielsku i hiszpańsku.
 >
 > Demo: https://ticknest-pi.vercel.app
-> Kod: https://github.com/kacper-szewczyk/Ticknest
+> Kod: https://github.com/kacper-szewczyk/Tickness
 > Strona projektu: https://ticknest-landing.vercel.app/pl/?utm_source=linkedin&utm_medium=social&utm_campaign=launch
 >
 > Jeśli Twój zespół mierzy czas pracy, chętnie usłyszę, czego brakuje, żebyś się przesiadł(a).
@@ -242,7 +242,7 @@ Post in the forum section for your own projects.
 > Technicznie: React + TypeScript, Firebase Auth, Firestore z regułami bezpieczeństwa testowanymi na emulatorach, Cloud Functions do zaproszeń i zatrzymywania timerów o północy, testy jednostkowe i e2e w Playwright.
 >
 > Demo (konta przykładowe na ekranie logowania): https://ticknest-pi.vercel.app
-> Kod: https://github.com/kacper-szewczyk/Ticknest
+> Kod: https://github.com/kacper-szewczyk/Tickness
 >
 > Chętnie przyjmę uwagi do kodu, szczególnie do reguł Firestore i struktury danych.
 

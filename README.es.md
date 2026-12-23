@@ -67,7 +67,7 @@ El camino más corto: la aplicación web en Vercel y el backend (reglas de Fires
 
 ## Preguntas y ayuda
 
-Puedes plantear preguntas, proponer ideas y enseñar tu propia instalación en [GitHub Discussions](https://github.com/kacper-szewczyk/Ticknest/discussions) (también en español), y avisar de errores abriendo una [incidencia (issue)](https://github.com/kacper-szewczyk/Ticknest/issues/new/choose). Las vulnerabilidades de seguridad se comunican en privado, como explica [SECURITY.md](SECURITY.md).
+Puedes plantear preguntas, proponer ideas y enseñar tu propia instalación en [GitHub Discussions](https://github.com/kacper-szewczyk/Tickness/discussions) (también en español), y avisar de errores abriendo una [incidencia (issue)](https://github.com/kacper-szewczyk/Tickness/issues/new/choose). Las vulnerabilidades de seguridad se comunican en privado, como explica [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

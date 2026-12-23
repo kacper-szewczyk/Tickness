@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Tickness is released continuously from `main`. Security fixes go into the next release, so only the [latest release](https://github.com/kacper-szewczyk/Ticknest/releases/latest) is supported. Update your deployment to it before reporting a problem.
+Tickness is released continuously from `main`. Security fixes go into the next release, so only the [latest release](https://github.com/kacper-szewczyk/Tickness/releases/latest) is supported. Update your deployment to it before reporting a problem.
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/kacper-szewczyk/Ticknest/security/advisories/new). Do not open a public issue, discussion or pull request for them.
+Report vulnerabilities privately through [GitHub's private vulnerability reporting](https://github.com/kacper-szewczyk/Tickness/security/advisories/new). Do not open a public issue, discussion or pull request for them.
 
 Please include:
 

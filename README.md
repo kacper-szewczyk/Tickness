@@ -4,9 +4,9 @@
 
 **Open-source time tracking for small teams, running in a Firebase project you own.**
 
-[![Licence: MIT](https://img.shields.io/github/license/kacper-szewczyk/Ticknest)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/kacper-szewczyk/Ticknest)](https://github.com/kacper-szewczyk/Ticknest/releases/latest)
-[![Quality checks](https://github.com/kacper-szewczyk/Ticknest/actions/workflows/quality-checks.yml/badge.svg?branch=main)](https://github.com/kacper-szewczyk/Ticknest/actions/workflows/quality-checks.yml)
+[![Licence: MIT](https://img.shields.io/github/license/kacper-szewczyk/Tickness)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/kacper-szewczyk/Tickness)](https://github.com/kacper-szewczyk/Tickness/releases/latest)
+[![Quality checks](https://github.com/kacper-szewczyk/Tickness/actions/workflows/quality-checks.yml/badge.svg?branch=main)](https://github.com/kacper-szewczyk/Tickness/actions/workflows/quality-checks.yml)
 [![Live demo](https://img.shields.io/badge/demo-ticknest--pi.vercel.app-2ea44f)](https://ticknest-pi.vercel.app)
 
 <picture>
@@ -91,12 +91,12 @@ The shortest path to your own instance: host the web app on Vercel and keep the 
 **With an AI agent:** in [Claude Code](https://claude.com/claude-code), add this repository as a plugin marketplace, install the `tickness` plugin and run `/deploy-tickness` from any folder. The skill offers to clone the repository first. Then it follows [DEPLOY.md](DEPLOY.md), deploys to Firebase Hosting and stops for the steps only you can do, such as signing in and turning on billing. It asks before anything that costs money or can't be undone. Add a project ID, a region or `vercel` to answer those questions up front, for example `/deploy-tickness europe-west1`.
 
 ```sh
-claude plugin marketplace add kacper-szewczyk/Ticknest
+claude plugin marketplace add kacper-szewczyk/Tickness
 claude plugin install tickness@tickness
 claude "/deploy-tickness"
 ```
 
-Inside a Claude Code session, the same two steps are `/plugin marketplace add kacper-szewczyk/Ticknest` and `/plugin install tickness@tickness`. If `/deploy-tickness` clashes with another skill, use `/tickness:deploy-tickness`. If you already have a clone, you don't need the plugin. The skill also ships in the repository (`.claude/skills/deploy-tickness`), so `/deploy-tickness` works in a clone with nothing to install.
+Inside a Claude Code session, the same two steps are `/plugin marketplace add kacper-szewczyk/Tickness` and `/plugin install tickness@tickness`. If `/deploy-tickness` clashes with another skill, use `/tickness:deploy-tickness`. If you already have a clone, you don't need the plugin. The skill also ships in the repository (`.claude/skills/deploy-tickness`), so `/deploy-tickness` works in a clone with nothing to install.
 
 With Cursor, Codex or another agent, ask it to "deploy Tickness" in the clone. It finds [DEPLOY.md](DEPLOY.md) through `AGENTS.md`.
 
@@ -119,7 +119,7 @@ In another terminal, run `npm run dev` and open <http://127.0.0.1:5173>.
 
 ## Support and contact
 
-**Questions, ideas or something to show?** Join [GitHub Discussions](https://github.com/kacper-szewczyk/Ticknest/discussions): ask in [Q&A](https://github.com/kacper-szewczyk/Ticknest/discussions/categories/q-a), suggest features in [Ideas](https://github.com/kacper-szewczyk/Ticknest/discussions/categories/ideas), or share your setup in [Show and tell](https://github.com/kacper-szewczyk/Ticknest/discussions/categories/show-and-tell). Found a bug? [Open an issue](https://github.com/kacper-szewczyk/Ticknest/issues/new/choose). Contributions are welcome: issues labelled [good first issue](https://github.com/kacper-szewczyk/Ticknest/labels/good%20first%20issue) and [help wanted](https://github.com/kacper-szewczyk/Ticknest/labels/help%20wanted) are a good place to start, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+**Questions, ideas or something to show?** Join [GitHub Discussions](https://github.com/kacper-szewczyk/Tickness/discussions): ask in [Q&A](https://github.com/kacper-szewczyk/Tickness/discussions/categories/q-a), suggest features in [Ideas](https://github.com/kacper-szewczyk/Tickness/discussions/categories/ideas), or share your setup in [Show and tell](https://github.com/kacper-szewczyk/Tickness/discussions/categories/show-and-tell). Found a bug? [Open an issue](https://github.com/kacper-szewczyk/Tickness/issues/new/choose). Contributions are welcome: issues labelled [good first issue](https://github.com/kacper-szewczyk/Tickness/labels/good%20first%20issue) and [help wanted](https://github.com/kacper-szewczyk/Tickness/labels/help%20wanted) are a good place to start, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
 
 > [!TIP]
 > **Enjoying Tickness?** Buying me a coffee helps keep the project maintained and the public demo online.

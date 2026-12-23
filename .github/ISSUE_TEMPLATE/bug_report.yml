@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug. Before you submit, remove names, email addresses, workspace data, invite links, tokens and credentials from everything below.
-        To report a security vulnerability, do not open an issue. Follow [SECURITY.md](https://github.com/kacper-szewczyk/Ticknest/blob/main/SECURITY.md) instead.
+        To report a security vulnerability, do not open an issue. Follow [SECURITY.md](https://github.com/kacper-szewczyk/Tickness/blob/main/SECURITY.md) instead.
   - type: textarea
     id: what-happened
     attributes:

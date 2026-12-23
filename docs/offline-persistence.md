@@ -1,6 +1,6 @@
 # Firestore offline persistence: evaluation
 
-Status: **not adopted** (evaluated 2026-11-18 for [#323](https://github.com/kacper-szewczyk/Ticknest/issues/323)). The app keeps the Firestore SDK's default memory cache.
+Status: **not adopted** (evaluated 2026-11-18 for [#323](https://github.com/kacper-szewczyk/Tickness/issues/323)). The app keeps the Firestore SDK's default memory cache.
 
 The installable app (#318) caches the app shell, so it opens offline and shows an offline notice. This page looks at whether Firestore's persistent cache should also keep workspace data on the device:
 

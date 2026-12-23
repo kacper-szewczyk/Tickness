@@ -17,12 +17,12 @@ Use these unless a platform needs something shorter or longer. Swap the link for
 **Long, EN:**
 
 > Software developer. I'm building Tickness, an open-source (MIT) time tracker for small teams: timer, timesheet, reports with CSV and PDF export, team roles and budgets. It runs in a Firebase project you own, with no seat fees and no monitoring.
-> Repo: https://github.com/kacper-szewczyk/Ticknest · Demo: https://ticknest-pi.vercel.app
+> Repo: https://github.com/kacper-szewczyk/Tickness · Demo: https://ticknest-pi.vercel.app
 
 **Long, PL:**
 
 > Programista. Tworzę Tickness, otwartoźródłowy (MIT) tracker czasu pracy dla małych zespołów: timer, karta czasu, raporty z eksportem do CSV i PDF, role w zespole i budżety. Działa w Twoim własnym projekcie Firebase, bez opłat za użytkownika i bez monitorowania.
-> Repo: https://github.com/kacper-szewczyk/Ticknest · Demo: https://ticknest-pi.vercel.app
+> Repo: https://github.com/kacper-szewczyk/Tickness · Demo: https://ticknest-pi.vercel.app
 
 ## Channels
 

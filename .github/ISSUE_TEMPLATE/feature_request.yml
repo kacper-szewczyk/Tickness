@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea. For open-ended ideas you would like to discuss first, [start a discussion in Ideas](https://github.com/kacper-szewczyk/Ticknest/discussions/categories/ideas) instead.
+        Thanks for the idea. For open-ended ideas you would like to discuss first, [start a discussion in Ideas](https://github.com/kacper-szewczyk/Tickness/discussions/categories/ideas) instead.
   - type: textarea
     id: problem
     attributes:

@@ -109,7 +109,7 @@ Like the social preview, it only needs Playwright's Chromium. The apple-touch ic
 
 ## Propose a change
 
-1. Check existing issues and pull requests, then open an issue for a substantial feature or bug that has not been discussed. The issue templates ask for what we need. Questions and open-ended ideas go to [GitHub Discussions](https://github.com/kacper-szewczyk/Ticknest/discussions). Looking for something to pick up? Try issues labelled `good first issue` or `help wanted`.
+1. Check existing issues and pull requests, then open an issue for a substantial feature or bug that has not been discussed. The issue templates ask for what we need. Questions and open-ended ideas go to [GitHub Discussions](https://github.com/kacper-szewczyk/Tickness/discussions). Looking for something to pick up? Try issues labelled `good first issue` or `help wanted`.
 2. Create a focused branch from `main` and make the smallest coherent change.
 3. Update documentation when behavior, configuration, or data handling changes.
 4. Run `npm run format`, then `npm run lint`, `npm run typecheck`, `npm run lint:functions`, `npm run typecheck:functions`, `npm test`, and `npm run test:emulators`. CI fails if `npm run format:check` finds unformatted files, or if `npm run check:bundle-size` (run after `npm run build`) finds the initial load or a chunk over its budget in `scripts/check-bundle-size.mjs`.

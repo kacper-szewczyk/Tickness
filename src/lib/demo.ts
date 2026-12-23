@@ -3,7 +3,7 @@
 import { DEMO_RESET_HOUR, DEMO_RESET_TIME_ZONE } from '../../functions/src/demo/schedule'
 
 /** The public repository, linked from the demo UI so visitors can find the source and self-host it. */
-export const DEMO_SOURCE_URL = 'https://github.com/kacper-szewczyk/Ticknest'
+export const DEMO_SOURCE_URL = 'https://github.com/kacper-szewczyk/Tickness'
 /** The project's landing page, which explains what Tickness is to visitors who arrive at the sign-in screen first. */
 export const DEMO_LANDING_URL = 'https://ticknest-landing.vercel.app'
 
