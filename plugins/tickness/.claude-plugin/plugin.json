@@ -4,8 +4,8 @@
   "author": {
     "name": "Tickness contributors"
   },
-  "homepage": "https://github.com/kacper-szewczyk/Ticknest#deploy",
-  "repository": "https://github.com/kacper-szewczyk/Ticknest",
+  "homepage": "https://github.com/kacper-szewczyk/Tickness#deploy",
+  "repository": "https://github.com/kacper-szewczyk/Tickness",
   "license": "MIT",
   "icon": "./icon.png",
   "keywords": ["tickness", "time-tracking", "firebase", "deploy", "self-host"]

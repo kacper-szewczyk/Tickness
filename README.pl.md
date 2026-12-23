@@ -66,7 +66,7 @@ Najkrótsza droga: aplikacja webowa na Vercel, backend (reguły Firestore, indek
 
 ## Pytania i pomoc
 
-Pytania, pomysły i własne wdrożenia możesz zgłaszać w [GitHub Discussions](https://github.com/kacper-szewczyk/Ticknest/discussions) (także po polsku), a błędy jako [zgłoszenia (issues)](https://github.com/kacper-szewczyk/Ticknest/issues/new/choose). Luki bezpieczeństwa zgłaszaj prywatnie, zgodnie z [SECURITY.md](SECURITY.md).
+Pytania, pomysły i własne wdrożenia możesz zgłaszać w [GitHub Discussions](https://github.com/kacper-szewczyk/Tickness/discussions) (także po polsku), a błędy jako [zgłoszenia (issues)](https://github.com/kacper-szewczyk/Tickness/issues/new/choose). Luki bezpieczeństwa zgłaszaj prywatnie, zgodnie z [SECURITY.md](SECURITY.md).
 
 ## Licencja
 

@@ -73,7 +73,7 @@ describe('tickness Claude Code plugin', () => {
 
   it('has the install commands in the README', () => {
     const readme = readRepoFile('README.md')
-    expect(readme).toContain('plugin marketplace add kacper-szewczyk/Ticknest')
+    expect(readme).toContain('plugin marketplace add kacper-szewczyk/Tickness')
     expect(readme).toContain(`plugin install ${plugin.name}@${marketplace.name}`)
   })
 })

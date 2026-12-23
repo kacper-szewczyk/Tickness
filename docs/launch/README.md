@@ -1,6 +1,6 @@
 # Launch kit
 
-Plans and copy for the public launch of Tickness in English and Polish. Tracked in [#252](https://github.com/kacper-szewczyk/Ticknest/issues/252).
+Plans and copy for the public launch of Tickness in English and Polish. Tracked in [#252](https://github.com/kacper-szewczyk/Tickness/issues/252).
 
 - [Accounts and bios](accounts.md): every channel, what to set up, and the bio text to paste.
 - [Launch-day checklist](launch-day-checklist.md): the order of posts on launch day and the exact text for each channel.
@@ -9,7 +9,7 @@ Plans and copy for the public launch of Tickness in English and Polish. Tracked 
 
 | What                  | URL                                             |
 | --------------------- | ----------------------------------------------- |
-| Repository            | https://github.com/kacper-szewczyk/Ticknest     |
+| Repository            | https://github.com/kacper-szewczyk/Tickness     |
 | Landing page (EN)     | https://ticknest-landing.vercel.app             |
 | Landing page (PL)     | https://ticknest-landing.vercel.app/pl/         |
 | Live demo             | https://ticknest-pi.vercel.app                  |

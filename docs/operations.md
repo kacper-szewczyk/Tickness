@@ -98,6 +98,20 @@ gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --project="$PROJ
 
 The member must match the `sub` claim of GitHub's OIDC token exactly. If the repository uses [immutable subject claims](https://docs.github.com/en/actions/reference/security/oidc), the claim has the form `repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:production` instead. Check with `gh api repos/$REPO/actions/oidc/customization/sub`: when `use_immutable_subject` is `true`, use its `sub_claim_prefix` in place of `repo:${REPO}` in the binding above (and in the preview one below). A mismatched member makes the deploy fail with `Failed to authenticate, have you run firebase login?`, because the Firebase CLI reports the failed impersonation that way.
 
+**If you rename the repository**, deploys stop working until Google Cloud trusts the new name. A run then fails with `The given credential is rejected by the attribute condition`. Set `PROJECT_ID`, `PROJECT_NUMBER`, `REPO`, and `DEPLOY_SA` as above, using the new name, then:
+
+1. Update the provider's condition:
+
+   ```sh
+   gcloud iam workload-identity-pools providers update-oidc ticknest --project="$PROJECT_ID" \
+     --location=global --workload-identity-pool=github \
+     --attribute-condition="assertion.repository == '$REPO'"
+   ```
+
+2. Run the `add-iam-policy-binding` command for `$DEPLOY_SA` again, so its member has the new name. Do the same for the preview service account if you use one.
+3. Wait about 10 minutes for the change to take effect, then run the workflow by hand. If it still fails with `Failed to authenticate`, check that the member matches the `sub` claim.
+4. When the deploy succeeds, remove the member with the old name with `remove-iam-policy-binding`.
+
 `roles/firebase.admin` covers Hosting, Firestore rules and indexes, and Functions. `roles/iam.serviceAccountUser` lets the deploy attach the runtime service account to the Functions. If a deploy fails with a permission error, the Firebase CLI names the missing permission; grant a role that includes it.
 
 For previews, unless you turned them off, create a second service account with only what a preview channel needs. Firebase Authentication Admin lets the CLI add each channel's domain to the authorized domains, so Google sign-in works on the preview. If previews use a separate project, run the pool, provider, and service-account commands in that project instead.
@@ -208,7 +222,7 @@ Replace `europe-west1` with your [Functions region](#functions-region). The run 
 
 **Costs.** Cloud Scheduler gives each billing account a few free jobs per month and bills each additional job monthly; see [Cloud Scheduler pricing](https://cloud.google.com/scheduler/pricing). Each reset reads and deletes every document in the project, then writes the seed, about 1,700 documents. Anything visitors added that day is deleted too. That fits within the Firestore no-cost daily quota for a lightly used demo, but heavy traffic adds to it. The Function itself runs for a short time once a day. Set a budget alert on the demo project, as for any project (see [Costs](#costs)).
 
-**Preview deployments.** Vercel preview deployments use the same `VITE_*` values as Production when you set them for Preview, so they connect to the demo project, show demo data, and lose any changes at the next reset. There is no separate staging project ([#106](https://github.com/kacper-szewczyk/Ticknest/issues/106)): the daily reset clears anything a preview writes, so do not use previews to test anything that needs data to persist. Previews hide Google sign-in (see [Hosting the web app on Vercel](#hosting-the-web-app-on-vercel-optional)); use the demo accounts instead.
+**Preview deployments.** Vercel preview deployments use the same `VITE_*` values as Production when you set them for Preview, so they connect to the demo project, show demo data, and lose any changes at the next reset. There is no separate staging project ([#106](https://github.com/kacper-szewczyk/Tickness/issues/106)): the daily reset clears anything a preview writes, so do not use previews to test anything that needs data to persist. Previews hide Google sign-in (see [Hosting the web app on Vercel](#hosting-the-web-app-on-vercel-optional)); use the demo accounts instead.
 
 **Turning demo mode off.**
 
